@@ -1,0 +1,1096 @@
+ In this last video of this week's lecture,
+ we will look at some alternative architectures of
+ recurrent neural networks that are typically used.
+ So let's dive right in.
+ Alternate recurrent neural network models.
+ So the LSTM networks that we learned in the last video are
+ by far the most successful and most
+ widely used recurrent neural network models,
+ and they've really become a default model
+ for application of RNNs.
+ But there are also some interesting alternatives.
+ First in the slide, let's look at gated recurrent units or GRUs.
+ So these GRUs are quite similar to LSTMs,
+ and this is because they're also built on top of
+ the same idea of gated units.
+ But they are a little bit simpler,
+ and this is because they use an input gate,
+ and they only use a single gating unit that controls
+ both the forgetting factor and
+ the new contributions to the state update.
+ So you can see the depiction of the GRU unit here.
+ So R here is the input gate,
+ and Z here is the factor that is used in
+ the recurrent mapping from
+ the old hidden state to the new hidden state here.
+ It's also used to control the update of the cell state,
+ where the hidden state uses
+ the new input candidate to
+ give the candidate hidden state here.
+ So gated recurrent units are also very
+ popular and they work well for many applications.
+ So it's not really clear whether LSTMs or
+ GRUs are better for a given application.
+ Sometimes one is better and sometimes the other,
+ whereas gated recurrent units have the benefit that they are
+ slightly simpler and they have less amount of parameters.
+ But overall, they both are competing models and they both do
+ very well for any application that requires
+ capturing long-term dependencies.
+ So a very different recurrent neural network model
+ is these echo state networks.
+ So these were introduced in around 2021, 2022,
+ and the idea is to have a large fixed part that we call
+ as a reservoir and this is a recurrently connected part,
+ and this has random weights.
+ So we initialize the weights inside
+ these recurrent connections randomly,
+ and we don't really train them.
+ So the idea here is to have rich connections
+ and rich dynamics in this reservoir,
+ and we use these outputs of
+ these recurrent units as filters that you can see here.
+ These filters create a great variety of signals that we can
+ then recombine to construct our output signal,
+ and only the output layer actually in this case is trained,
+ and we just use a linear regression.
+ So you fix everything beyond the output layer.
+ So only this part is the output here,
+ and everything that comes before is fixed.
+ So the input weights are fixed as well as the weights in
+ the reservoir here are fixed.
+ So the nice thing is that because you only train on
+ these random filters or the random basis functions,
+ so you do the regression based on these random filters here.
+ So you don't have to do any backpropagation through time.
+ So in fact, you can just treat this as
+ basis functions as a linear regression
+ that we have seen before,
+ and you can just compute the output weights for
+ the linear regression in a closed form.
+ So that's very quick,
+ and it actually has very good performance on
+ many time series prediction tasks.
+ The introduction of echostate networks really led to
+ the invention of this field of
+ recurrent neural network research at the beginning of
+ the 2000s when LSTMs were not as widely used as today,
+ and also the computational power to do
+ large-scale backpropagation through time
+ wasn't really feasible at that time.
+ So these are much simpler models,
+ and even though they seem very simple,
+ they can work quite well in practice for many problems.
+ So one more property that I didn't mention up to now is that,
+ one needs to take care of the scale of
+ the recurrent weight matrix to
+ the spectral radius smaller than one.
+ So the spectral radius is
+ the largest absolute eigenvalue of
+ the connectivity matrix for
+ the recurrent weights of the reservoir here,
+ and this needs to be scaled so
+ that this is basically smaller than one,
+ and this ensures stability and
+ ensures that the dynamics of the networks
+ don't amplify and saturate at some point.
+ So the last model that I want to look
+ at is the neural Turing machine.
+ So this is a quite recent model,
+ and there's also extensions of it,
+ but the general idea remains the same.
+ So the general idea is that we want to
+ extend RNNs that is down here.
+ So this is a regular RNN.
+ This can be an LSTM, for instance,
+ and this acts as a controller network,
+ and we extend it with these so-called memory cells.
+ So this is an external piece of memory in this network,
+ which it can use to learn to read and write to,
+ and because it can read and write to this external memory,
+ it can, of course, remember facts
+ over arbitrarily long timescales,
+ and this writing mechanism and reading mechanism
+ are both implemented using attention mechanism.
+ So attention is something that you
+ will learn in the next week,
+ but for now, let's just say that these are
+ implemented as neural network mechanisms,
+ which are also trainable.
+ So the nice thing about
+ this architecture is that it can be used to train
+ a model for tasks that require very long memory,
+ for instance, such as natural language processing
+ or question and answer task,
+ and these models have been very successful in this domain.
+ So this brings us to the end of this video,
+ and I have two questions for you.
+ What are the main differences between
+ an LSTM cell and a GRU cell?
+ What are the key elements in
+ these neural tuning machines that we saw,
+ and what are the advantages of this over
+ conventional LSTMs or RNN units?
+ So that was the last topic for this week's lecture.
+ Thank you, and I will see you in the following weeks.
+ In this video, we will learn about some of the common design patterns of recurrent neural networks that are used for various tasks
+ So let's dive right in
+ Recurrent neural network design patterns
+ One important design pattern is to have a network that has at every time step an output
+ we have an output O here at
+ each time step and
+ We have a recurrence in the network between the hidden units
+ So we go from one hidden unit H
+ the next
+ And you can see the update equations here on the left
+ here we have an old state of
+ hidden unit H that is multiplied now by the recurrence weights W and
+ we have our
+ input X which is given at time step T now this is multiplied by the
+ input weights U
+ so we denote the resulting quantity as A in time step E
+ Now as the resulting A is then passed through a non-linearity such as an H activation function
+ To then yield our hidden state H of T
+ So this hidden state is then multiplied with some output weights
+ V and its own bias term C to yield the output O in time step T
+ finally, we apply our softmax function to get the prediction Y hat as
+ you see here in the output and
+ This is the output basically
+ So this is then trained with back propagation through time as you see here
+ So we have these shared weights over
+ different
+ Time step the shared weights are denoted as the same W across time
+ And because we are applying the same network to each input at each time step we perform
+ back propagation now in this entire
+ Computational graph which means that we have losses at each time step L
+ So these L's are the losses and then we have labels also at each time step
+ Y
+ here, so the output and the labels go into then this loss function L and
+ We back prop through this whole chain that you see here
+ Because the output here depends on the input and the hidden state H here
+ so if you want to adjust our input weight U
+ And then we have to compute what the partial derivative of the loss with respect to H that we had
+ is and
+ then we compute the gradient U and we also have to go through from here and
+ Here and as we go through time
+ We have to consider longer and longer change because any of these inputs in the past
+ Might potentially have contributed to the outputs that we have in the current time step
+ You can see another variant of the ordinary architecture here in this slide here
+ We don't have the recurrence from the hidden units in one time step to the next but rather here
+ We have the recurrence from the output back to the hidden units here
+ So this might potentially not capture the long-term dependencies in the input and this is primarily because we used to go
+ From hidden units to the outputs and you reduce the information flow to a few output units
+ And we do this in order to give the classification output for example
+ So whereas the hidden units have much richer
+ Representations as they have more units this can capture more information
+ now the nice thing about this is that the recurrence from the
+ Output to the hidden units is that you don't have to do back prop through time
+ So the hidden units only depend on the previous outputs
+ But they are independent of the previous hidden units themselves
+ so this way you could train the model using a method that we call as teacher forcing and
+ You could do both teacher forcing and back prop through time together and you will see that some networks also do this
+ so
+ now in teacher forcing you basically just process each input individually and
+ Make a prediction at a particular time step
+ you also have a label Y as you see here in each time step and
+ for the next time step, you just take whatever label you had in the
+ Previous time step and that goes into the hidden units in the next time step
+ and this gives the model the exact correct information for the next time step because this compares this with the
+ Label that you then get with the loss function. So what I just described happens during training
+ Whereas while in testing you then take the predictions or the output made by the model from one time step here
+ Which is O and then we feed this to the hidden units in the next time step
+ so the problem with teacher forcing is that when you
+ Hallucinate forward in time you take whatever you predicted before to the hidden units in the next time step
+ And again, you make a prediction based on your previous prediction
+ then you can start to accumulate these errors because you make some errors in one time step and
+ Then it carries over to the next time step and so on and then at some point this will lead to outputs to become
+ Very far from the training distribution and in turn become unstable
+ But the nice thing here is that the training is much easier in this case
+ So another architecture is shown here where you have varying sequences of input X
+ Which is then fed into the hidden units. These are now recurrently connected as you can see here
+ Now you compute this output O
+ with label Y
+ Using the loss function L as you see here
+ So we saw an example of this using the sentiment classification
+ but you would have a structure similar to this structure that we see here in this slide and
+ Because you have the recurrence in the hidden units you have to train with
+ backpropagation through time
+ And we do this in order to capture the long-term dependencies in the signal
+ Here we see an architecture of modeling a sequence that is conditioned on
+ Context this is the case with image captioning example that we saw before
+ So we have an input here for example X which is an image
+ Which is then fed into a network at time step E
+ Now a model creates the words
+ Depicting whatever content here that it sees in this image
+ So here you feed the label Y here into the hidden state at each
+ Time step in order to influence the prediction at the next time step
+ So as you can see here at each instance
+ We put we give the input label Y which influences the hidden units at the next time step
+ Now we see a similar architecture to the last slide
+ But in this one you have the variable length of input sequence X here
+ And in the previous one, we only had a fixed length of X
+ So this would be an example for video frame
+ classification as we saw before where you have an input video with many frames and
+ We want to classify each of these frames into some specific
+ classification
+ Another really interesting architecture that is used is the so-called
+ Bidirectional recurrent neural network here. You have two streams of recurrence one that flows from the
+ future to
+ the past and another one here that flows from the past to the
+ future here
+ This of course cannot be used for online applications such as in the case of robotics
+ And this is because robots often get the data on the fly and you don't have the future sensor data, for example
+ But if you have all the data the sensor already has at each time step
+ Then you want to make the predictions using all the data that you have
+ so this is the model that can be used to summarize the data from the past and from what will come next in the future and
+ You want to use both of these data to make the final prediction?
+ Note that you can only use this if you already have the information from the future in the given time step
+ This can be for example in the case that you have recorded a video already
+ Or if you have recorded speech data already and you are performing this processing on this entire speech data
+ So in this case bi-directional RNNs are really useful
+ Okay, so finally what you see here is the encoder decoder architecture and this is mostly used in machine translation
+ applications so here you have a variable length of
+ input X
+ That goes into the encoder with different hidden units and the last unit here
+ This unit is called as the context unit, which is again replicated here as C
+ so this context unit is
+ Now input to the decoder
+ So, of course you can have the information from the previous step of the prediction in the decoder that is going into
+ The next hidden unit here. So if we take an example of translation from English to German
+ then this context C
+ Summarizes everything that comes from the language English from the input sequence
+ Which is then given to the decoder to output some other language
+ And here you also want to influence the predictions at each step
+ The next prediction that the network is going to make that's why you have these
+ Arrows that are feeding from the previous output to the next time steps hidden unit
+ Okay, so that brings us to the end of this video I have two questions for you
+ so what are the advantages and disadvantages of training using teacher forcing and
+ Can we use bi-directional RNNs for handwriting recognition tasks?
+ I encourage you to pause this video at this point and try to answer these questions and I will see you in the next video
+ Thank you
+ Hello, and welcome back to Foundations of Deep Learning.
+ In this week, we will discuss recurrent neural networks.
+ We will first start with an introduction of RNNs,
+ where we will learn about the various types of mappings of RNNs
+ and some example applications for each of them.
+ Then we will discuss some important design patterns of RNNs
+ and how we can effectively model them.
+ Next, we will look at some of the difficulties
+ of training these recurrent neural networks
+ and after that, we will also discuss how back propagation through time
+ can be used to compute gradients
+ for training these recurrent neural networks.
+ Then we will look at long short-term memory networks,
+ which are also called LSTMs, and these special types of RNNs
+ that are capable of learning these long-term dependencies.
+ And finally, we will briefly discuss alternative recurrent neural network
+ models that are widely used today. So let's get started.
+ The introduction to recurrent neural networks.
+ Okay, so if we contrast feed-forward neural networks
+ and recurrent neural networks,
+ we can say that in feed-forward neural networks,
+ the information comes from the inputs,
+ where let's say you have inputs of fixed size, such as an image,
+ and the input goes to a set of hidden layers
+ and produces a single output.
+ So the information flow is only in one direction,
+ as you can see here, and there are no cycles.
+ Whereas in the current neural networks, there are these cycles,
+ and we can have loops in terms of set cycles
+ that go from one node to the same one,
+ and you can also have these larger, bigger loops
+ that wrap around to the same node where it came from.
+ So this gives us the ability to store information for some time.
+ So the input comes in at a given time step,
+ and it will be available for computation for some time,
+ and then it fades away after a couple of time steps.
+ So there are also these more specialized architectures,
+ such as LSTMs, that we will learn about in the later videos.
+ And these LSTMs have this ability to keep track of the information
+ for arbitrarily long times, but in basic RNNs,
+ we can say that we have an exponentially fading memory.
+ So let's look at some of the properties of RNNs.
+ RNNs allow for cycles in a connectivity graph,
+ and as long as the information is there in the network,
+ it provides this time context.
+ And this gives the ability for processing
+ any of the time series of sequences.
+ Mathematically, then, these are not just function mappings,
+ as we saw in feed-forward neural networks,
+ where we said that there is this universal function approximator theorem
+ that tells us that we can approximate any bounded continuous function,
+ whereas now in recurrent neural networks,
+ we do the same with any dynamical system.
+ So this means that any system that has a state that we update over time,
+ and they are more powerful than feed-forward neural networks.
+ Moreover, RNNs are also Turing-complete.
+ So for any operation that you can perform with a Turing machine,
+ you can, in theory, simulate it with a recurrent neural network.
+ However, this is difficult to implement in practice,
+ but there are these explicit memory networks
+ that we will discuss in the later videos,
+ and these also enable explicit storage of information
+ rather than this fading memory, which makes it a bit easier.
+ Okay, so there are many types of sequence-to-sequence mappings
+ that you can do with recurrent neural networks.
+ Let's take a look at some of them in the following slides.
+ So here you can see one-to-many mapping,
+ where you have an input of fixed size, for example,
+ an image that you pass through your network,
+ and the model then has different outputs of variable lengths.
+ An example of this configuration
+ is the network that is used for image captioning.
+ We saw an example of this in the last lecture already,
+ where you have an input image which is of fixed size,
+ and this is fed into a convolutional neural network.
+ This CNN then learns spatial features,
+ and these features from the last layer of the CNN
+ are then fed into a recurrent neural network
+ that outputs many words that describe the image.
+ As different captions might also have different lengths,
+ our output needs to be of variable length.
+ And as you can see, here are some examples
+ from Andres Karpathy and Fei-Fei Li.
+ Here we see the image on top here,
+ and on the bottom you see the captions
+ that are generated by the network.
+ And, for example, in the first image here,
+ the network produces a man in a black shirt playing a guitar,
+ and for this image in the bottom it says,
+ "Girl in a pink dress jumping on the air," and so on.
+ So, as you can see, these captions are quite accurate.
+ And this network is able to generate
+ these really good captions even in 2015.
+ So, the opposite of this configuration
+ that we saw in the previous slide is the many-to-one mapping,
+ where you just have inputs of variable lengths,
+ and the model then gives you one output.
+ So, an example of this is temporal classification application.
+ Here we can see sentiment classification example,
+ where you have a sentence as an input.
+ For instance, one can describe a movie that you may have just seen,
+ and the model needs to predict the ratings based on these sequences.
+ For example, you can say that this movie,
+ based on this comment, was four stars,
+ versus this movie that this person described was two stars, and so on.
+ So, we also spoke about another example in the previous lecture,
+ where I told you that you can also do the opposite of image captioning,
+ where you input a sentence,
+ and now you want the network to generate the image
+ from what it infers from the sentence.
+ So, here you would use an RNN in combination
+ with a fully convolutional GAN, or Generative Adversarial Network.
+ You will learn about GANs in the later lectures in the following weeks.
+ So, another example is also activity recognition,
+ where you want to have an input video which contains multiple frames.
+ As you know, a video is just a sequence of frames,
+ and you want to recognize what activity is being performed
+ by a person in this video.
+ For example, a human is performing a jumping action,
+ or a human is running, and so on.
+ So, this is also a many-to-one mapping.
+ Okay, so we can do also this many-to-many mapping,
+ where our input is of variable length.
+ Let's say like a video, which is again a sequence of frames,
+ and now we want to make a prediction for each frame
+ or for each image in the sequence.
+ So, an example of this is video classification tasks.
+ Here you have an input video, and the network, for example,
+ the network has to predict what it sees in each frames.
+ So, here you see an example on the right from the largest video data
+ set that we have until now.
+ So, this is the YouTube 8M data set,
+ which I think has about 450,000 hours of video
+ and over 3,800 different classes.
+ So, the network basically has to predict, for example,
+ which class it sees in each frame of the video.
+ So, this is also an example of many-to-many mapping.
+ Okay, so another example is this many-to-many configuration.
+ And in this many-to-many configuration,
+ you have a variable length of input,
+ and this variable length of input gets condensed or summarized
+ at this hidden unit that you see here.
+ And this now gives the context for the outputs
+ that you get at a later stage, which is also a sequence.
+ So, here we can see that an example application of this on the right,
+ which is the classical machine translation task.
+ So, here you have an input sentence, for example, in English,
+ and this could be of variable length,
+ and you want to translate this to, for example, German or French,
+ which is now, again, a different length than the input.
+ So, these models have the capacity to accept variable length sequences
+ on the input and on the output as well.
+ So, on the largest speech translation data set
+ that exists currently is from a collection of U.N. speeches,
+ and because often U.N. speeches are translated
+ into multiple different languages, as we have many countries.
+ So, they have been collecting these data over a really long time,
+ and now this is actually one of the largest machine
+ translation data sets that exist currently.
+ Here's an example of how to use these networks
+ for character level language modeling,
+ where the network will read some sequence of characters,
+ and the network will predict what the next character
+ will be in this sequence of text.
+ So, let's assume that we have a small vocabulary
+ of four different letters, H, E, L, and O,
+ and we have this example training sequence
+ of the word hello, which now contains the letters H, E, L, L, and O.
+ So, we input these characters down at the bottom here,
+ which then input to the network in this so-called one-hot encoding form,
+ where you have basically a one in a particular spot
+ and zero everywhere else.
+ So, in this example, since our vocabulary has these four letters,
+ H, E, L, L, and O, then H is represented by four elements
+ in this vector with one at this first slot
+ and zeros in the other three slots.
+ And we use the same pattern to represent
+ all the different letters in the input sequence.
+ So, during the forward pass, what this network will do
+ is that it will receive the letter H.
+ This will go into the RNN unit,
+ which will then produce the output y-hat.
+ And here, the network is making the prediction
+ about each letter in the vocabulary
+ that it thinks is most likely to come next.
+ So, in this time step, the correct letter was actually E,
+ as the training sequence was H, E, L, L, O,
+ but the model is now predicting O as the most likely letter,
+ which is incorrect.
+ So, we would use the softmax loss to quantify the error
+ with these predictions.
+ So, in the next time step,
+ we would now feed the second letter of the training sequence,
+ which is E as input to this unit, and we will repeat the process.
+ Here, we would represent E as a vector,
+ and we use the input vector together with the previous hidden state
+ to produce a new hidden state, and we make the following prediction.
+ So, in this time step, we want the model to predict the letter L,
+ but it predicts here incorrectly O.
+ So, in this case, it would incur a higher loss.
+ And you would sort of repeat these processes over
+ and over again at multiple times.
+ And if you train this model with many different sequences,
+ then it will learn how to predict the next character in the sequence
+ based on the context of all the previous characters.
+ And as you can see here,
+ we want the network to predict next letter as L,
+ and it correctly predicts it as L.
+ And we want to finally make the network predict the letter O,
+ and it correctly predicts the letter O here.
+ All right, so what you usually do with these RNNs
+ when you want to train them with backpropagation
+ is that you unfold the computational graph over time.
+ So, here on the left is this representation
+ of a recurrent neural network.
+ So, you don't have outputs in this case, so it's just an input
+ and a hidden layer.
+ And the hidden layer has this connection to itself,
+ which is represented by this black square here.
+ And this black square basically indicates a time delay.
+ So, this time delay means that you feed this information
+ from the hidden state H to itself from the previous time step.
+ So, we have these three time steps that is indicated on the right,
+ and we have these input nodes three different times,
+ as well as the hidden nodes three different times.
+ So, as you see, you have this function F, which is then showed here,
+ and it's the same function at each time step.
+ And if you look at this more into detail,
+ we would have had the weights,
+ which are indicated by these bold arrows.
+ And each of them are these weights W.
+ And these weights would be the same in each time step as well.
+ So, the weights W are responsible to propagate the information
+ from one time step to the next.
+ So, this is, again, a parameter sharing scheme,
+ but now it is parameter sharing across time.
+ So, we have varying inputs that come into the network at each time step,
+ and we apply the same operation in terms of function mappings
+ at every time step.
+ So, in order to compute the hidden state H,
+ we apply a non-linear activation function,
+ such as tan H, for example, to the hidden state
+ that we had from the previous time step,
+ which is then H of T minus one, then we get a new input.
+ And then for this, we have the parameters theta.
+ And the same thing is done at every input that you get in the network.
+ You always take the hidden state that you had before,
+ and then you get some new inputs,
+ and then which is then mapped to the same function F here,
+ the next hidden state.
+ So, if you unroll this, we can say that this term here
+ is to be calculated by applying H of T minus two
+ and the input X of T minus one from the time step.
+ And the same parameters theta.
+ So, a nice property of this is that regardless of the sequence length,
+ the model will have the same input size in terms of the parameters.
+ So, you can input sequences of length five,
+ sequences of length seven, and so on.
+ But then you have these representations H
+ that is used to compute the output.
+ Okay, so that brings us to the end of this video.
+ I have two questions for you.
+ Can you think of other applications that we did not discuss
+ where RNNs are used?
+ And can we use RNNs to learn from non-sequential data,
+ for example, from an image?
+ So, if so, what would be the benefit?
+ Now, I encourage you to pause this video
+ and we'll continue in the next one.
+ Thank you.
+ Now that we have looked at the various configurations of RNNs
+ that are typically used, they are widely used in tasks
+ where you have variable number of inputs and outputs,
+ as well as where you have these time-dependent data.
+ However, these RNNs can be a bit unstable
+ while you're training them.
+ And in this video, we will look at why which is so.
+ Let's get started.
+ Difficulties in training recurrent neural networks.
+ As we discussed, RNNs have this repeated function composition
+ as you apply the same mappings to your state over and over again.
+ This does have an advantage in the sense that it creates
+ more and more nonlinear versions of the inputs
+ that are captured in the state.
+ Here in this illustration, you see what happens
+ if you apply the function mappings repeatedly.
+ So you start with a line, as you see here,
+ and if you apply the function mapping once,
+ you get this sort of curve.
+ And we see that this becomes more and more complex progressively.
+ So this is really great.
+ So long as the input is given in the hidden state
+ and it is mapped over and over again,
+ you get these more nonlinear representations
+ of your inputs and your state.
+ However, this repeated function composition
+ also creates a problem.
+ Now, in order to illustrate, let's take a look at this
+ recurrence relation in the form that it is shown here.
+ So for the moment, let's not consider any inputs and outputs.
+ So the hidden state gets mapped from one time step to another
+ using a recurrent matrix W.
+ And since W is the same matrix that's applied to the mappings,
+ we can write it as applying the matrix W transpose
+ times the hidden state from the previous time step.
+ So if you remember, it is the same mapping
+ that's applied over and over again.
+ So if we decompose the weight matrix in terms of its eigenvalues
+ and the eigenvectors, we can see that this raises the eigenvalues
+ to the power.
+ And now the eigenvalues that are below one
+ will basically vanish over time.
+ And imagine if you have something that is smaller than one,
+ and then you multiply it with something
+ that's again smaller than one and so on.
+ So it becomes lesser and lesser.
+ Whereas now if you have something that is larger than one,
+ it will become larger and larger.
+ So we can say that this component will explode
+ in the case that it is larger than one.
+ And this component will vanish if it is less than one.
+ Now the input vector that you have aligned with the eigenvalues
+ that are larger than one,
+ they will become larger and then explode.
+ And the ones that align with the eigenvalues
+ that are less than one will now vanish.
+ So recurrent neural networks are more complex than this
+ because we have inputs that are coming in
+ which influence the state of one of the network.
+ Now let's see an illustration of this.
+ Here we have the network unrolled over the different time steps.
+ And if you perform the backward pass,
+ you have multiplications of the weights W
+ and the derivatives including the activation function.
+ So if the absolute value of the product of these two,
+ which is basically this, is larger than one,
+ then you get an exponential increase
+ which leads to oscillating weights.
+ And you don't make much progress in your optimization.
+ Now if the absolute value is less than one,
+ you get an exponential decrease
+ which also leads to small gradients which vanish over time.
+ So these two problems of vanishing and exploding gradients
+ plague the optimization of recurrent neural networks.
+ So what can we do about this?
+ So one way to deal with this exploding gradient problem
+ is to just clip the gradient.
+ Note that we still take the direction of the gradient,
+ but we just restrict its magnitude.
+ So if you look at the plot of the error surface
+ with respect to the weights and bias parameters,
+ you always want to go to the region where there is low error.
+ However, on the left you see here we have no gradient clipping.
+ So as the optimization basically progresses,
+ you maybe will overshoot
+ because your learning rate is not tuned properly.
+ Whereas you would want to go to the ravine here in this location.
+ So this overshooting would then lead to a huge gradient at this location.
+ And because you want to go to this low error region again,
+ this would then lead you to a region here outside,
+ which is maybe worse than what you were before.
+ So now with gradient clipping,
+ you restrict the step which you take when you get a large gradient.
+ So you will still go up,
+ but you only take these really small steps
+ and not this really large step as you see on the left.
+ Then it's easier to go back down because you take only smaller steps.
+ So this way of elevating the exploding gradient problem
+ is called gradient clipping.
+ If you have vanishing gradients, you can use long short-term memory networks.
+ And we will discuss these long short-term memory networks
+ or LSTMs in the following videos.
+ All right, so this brings us to the end of this video.
+ I have two questions for you.
+ What are the two most common problems
+ that can affect the training of recurrent neural networks?
+ And what are some solutions to alleviate this problem?
+ Now I encourage you to pause this video at this point
+ and try to answer these two questions.
+ Thank you, and I will see you in the next video.
+ [BLANK_AUDIO]
+ In this video, we will look at
+ the backpropagation algorithm which are
+ used for training recurrent neural networks.
+ So let's get started.
+ Backpropagation for recurrent neural networks.
+ So the backpropagation algorithm that we'll introduce isn't
+ really fundamentally different from
+ the regular backprop that we have
+ seen for feed-forward neural networks.
+ But in order to apply it to
+ these networks with recurrent cycles,
+ we'll see that we get
+ a somewhat different computational graph.
+ Therefore, also the computations
+ will be slightly different.
+ So the algorithm that we'll introduce is usually
+ referred to as backpropagation through time.
+ Again, it follows the same logic as
+ applying the chain rule in
+ a systematic way to our networks,
+ in order to compute the gradients of the loss with
+ respect to the different nodes and
+ parameters in our computational graph.
+ So we'll introduce this in the context of
+ this little example network that you see here.
+ So here we have some inputs x being mapped
+ to the weights u to our hidden states h.
+ Then we have a recurrent connection mapping h to
+ itself at the next time step through the weights w.
+ H is also then here mapped via
+ the weights p to the output o.
+ The output, as you can see here,
+ is mapped through a softmax to
+ the final output y hat at time step t.
+ So this thing goes into then again,
+ a loss function l together with
+ the correct labels y in order to compute
+ this loss here.
+ Okay. So in order to apply backprop now,
+ what we do is we unfold this graph on the left,
+ as you see on the graph here on the right.
+ So now we have this feed-forward component of the graph at
+ each time step for t minus 1 plus t plus 1 in this case.
+ So just on the left, but we unfold
+ the recurrent connections w over time,
+ as you see here in the forward direction.
+ So we have this information going this way,
+ but we also have the information that
+ is flowing this way to the output.
+ Now, what we are going to be important to note is
+ that other than the feed-forward neural networks,
+ we now want to compute,
+ let's say the gradient of the loss with respect to h of t.
+ So we not only have to take into account
+ the contributions of the total gradient
+ of the loss at this time step,
+ but we also need to take into account
+ the backward flow of the gradient from this h of t plus 1,
+ because h of t has influenced both of h of t plus 1,
+ as well as o of t here in the backward pass.
+ So we also get contributions to the overall gradient of
+ this node from both these sources here.
+ To start, we will again proceed to compute the gradients of
+ our loss with respect to some node n
+ for every node n in a recursive fashion.
+ We will start with deriving the loss with
+ respect to the last loss in the sequence.
+ So this l here is the sum of all the losses over time,
+ and if you derive with respect to l at the last time step,
+ all the components in the sum will be zero,
+ but the last loss.
+ If we derive with respect to itself here,
+ we get a one.
+ Then we want to compute the gradient of the loss for
+ all the outputs at time t equal to one through tau,
+ where tau being the last step in our sequence.
+ So if we take a look at how to compute
+ the i-th component of this gradient,
+ then this will turn out to be the i-th component of y hat
+ time step t minus one with the condition that you see here.
+ This means that this will actually be one for the case where
+ this component i is the same component as the label that we get here.
+ So if we have a softmax and the softmax gives
+ different numbers here as the output and let's say that
+ the label selects basically this one here as being the right class.
+ Then we take the number and compare it to this i that we have here.
+ So this index is then compared to the index i here basically.
+ So if the component of i that we
+ have that we are computing in the same as the one that is
+ selected by the label in this location in the softmax,
+ then we get an additional one here.
+ Otherwise, this will just be a zero.
+ So I won't go through all the details of how to compute this particular gradient.
+ It's not really important to
+ understand all the details of what's coming next.
+ But if you would like to go into more details,
+ then I would suggest you to go through this entire derivation by yourself.
+ So in lecture three, we already looked at the chain rule.
+ So I want to briefly recap it again in the vector notation that we will use.
+ So in general, if we have variable z,
+ that is f of y with dimensionality r of n,
+ and we have y being a function g of x,
+ with x being elements of Rm,
+ then we can compute the partial of z with respect to the partial of xi by summing over the j,
+ the partial of z or the partial of yi times the partial of yj divided by partial of xi.
+ And we can write this whole thing in a very compact vector notation by writing
+ the gradient with respect to all of xi components once in this way.
+ So this is the gradient of z with respect to vector x.
+ And this is given by the gradient of z with respect to y.
+ And then chaining this again with application of the chain rule with the Jacobian of y here with respect to x.
+ So this is then n by m Jacobian for a matrix of g.
+ And this one we saw is the gradient of z here with respect to the vector y.
+ So in the backpropagation equations that we will see on the next slides,
+ we will use this quite systematically when we derive the gradient of the loss
+ with respect to some node p to some descendant node b.
+ By taking the gradient of L with respect to p as the gradient of L with respect to d
+ and chaining it again with the Jacobian of partial of d over partial of p transposed.
+ So this is the same as what we saw up here, of course.
+ What we want to do is we want to first derive the gradients of the loss with respect to all the hidden activations.
+ And from those, we can then calculate the derivatives of other gradients of the loss
+ with respect to all the parameters that we want to actually change.
+ So we will work our way backwards and we will start at the last time step tau and at the last time step tau.
+ This gradient is actually rather simple because we don't have any future descendants of H,
+ which means that no recurrence is applied at the last time step.
+ So here we simply take the gradient of L with respect to the output at time step tau that we have calculated before,
+ and we chain it with the Jacobian matrix here of partial of O at time step tau over the partial of H at time step tau transposed.
+ So if we remember the hidden state H at time step tau,
+ they would be used in the computational of the outputs via the output weights V here.
+ So that's why we get the transpose of the weight output matrix V.
+ Now, of course, we don't only want to calculate the gradient of the loss with respect to the hidden states at the time step,
+ but we also want to compute that for the whole sequence.
+ So then we iterate backwards and we will backprop through the gradient through the time backwards,
+ starting at tau minus one up to the very first element in the sequence.
+ And we need to take into account what I mentioned at the beginning.
+ Then we looked at the computational graph that each node H of the hidden states at some time step below tau further backwards in the sequence,
+ gets two contributions in terms of the gradient from the time step t plus one and the hidden state.
+ So this is what we saw in the diagram before in the computational graph.
+ And now in order to form the total derivative, we need to have these two contributions,
+ basically sum together to form the full gradient of the last function with respect to some hidden state H of t.
+ So what we do is that we take the gradient of the loss with respect to the hidden state at H of t plus one,
+ which we compute in the chain rule before and when we do backdrop and we need to chain it with the Jacobian here.
+ That's the partial of H of t plus one with respect to H of t transposed.
+ So what we do here is basically a compact way of writing, so we skip a step in between.
+ But what this really is, is that this is partial of H of t plus one with respect to partial of A of t plus one.
+ Because H of t plus one doesn't really directly depend on H of t, but through this p activation partial of A of t plus one,
+ then we can take partial of A of t plus one with respect to partial of H of t here.
+ OK, so this A of t plus one is formed by using the activations from the time step before.
+ So that's basically this part here. So just a compact way of writing this.
+ So this is one contribution to the gradient. The other contribution comes from the output.
+ So here we take the previously computed gradient of the loss with respect to the output at time step t and we chain it again with the Jacobian here.
+ So it's the partial of O of t with respect to H of t and this computation of the outputs using the hidden states at time step t is done via the output weights V.
+ So that's why we get basically the V transpose that we see here and this part stays basically the same as we have before.
+ And if you look at the first term, then this term here basically also sort of remains the same.
+ This term here. So the gradient of the loss with respect to the hidden state at t plus one.
+ And basically these two terms that we have here, we get from the Jacobian above.
+ So and if we look at the first term, then what's coming from this Jacobian is this first W transpose matrix.
+ And this comes from the part, if you remember that the hidden activations at time step t are used in order to compute the
+ pre-activations of A of t plus one by mapping them through the recurrent weights W.
+ So this is why we have this W transpose that we get here.
+ And this particular part here is the diagonal matrix with one minus H of t plus one squared in the diagonal entries.
+ So this is a big matrix of whatever dimensionality H has, let's say H has a dimensionality n, then this would be a n by n matrix.
+ And so the diagonal entries of these matrix will basically have these terms one minus H of t plus one squared.
+ And otherwise we will just have zeros and this particular form, this one minus H of t plus one squared is just the derivative of the hyperbolic tangent.
+ So remember, we have the hyperbolic tangent as nonlinearities and we map the pre-activation through this nonlinearity.
+ So the outer derivative will be the derivative of the hyperbolic tangent and together,
+ which gives us the full gradient of the loss with respect to the hidden units.
+ OK, so now once we have calculated the gradients for all these hidden nodes, then we can use these partials.
+ So these gradients of L with respect to the hidden units in our sequence to form the gradients with respect to the parameters,
+ the biases and the weight matrices. So similarly as how we did in the regular backprop,
+ again, we'll take the gradients of the hidden nodes and the outputs and we will chain them by driving the outputs or the hidden units with respect to the parameters.
+ So in the case of the bias weights C, when we take the gradient of L with respect to C,
+ we need to sum over all the time steps because we have the contributions from each time step, of course.
+ And we will take the gradient of the loss with respect to the output at time step t and we will chain this again with this Jacobian matrix.
+ So this now is the partial of the output with respect to the bias weights, and this bias weights are then used to form the outputs by just adding them linearly.
+ So there is no non-linearity. So then to compute the gradients, this basically just gives us one for the particular output where this component C is used.
+ So in this case, this just gives us once and this really doesn't change the gradient.
+ So in the end, we can just simply write this as this result, as we see here.
+ So if you look at the biases before, the biases B, we can calculate them as the gradient of L with respect to the B's.
+ Again, summing up over all the time steps t and now using the pre-computed gradients of the loss with respect to H of t.
+ And then again, changing it with the derivatives of the hidden nodes with respect to the biases.
+ So this part here again stays the same.
+ And again, of course, the bias is going to the pre-activation and these are mapped through hyperbolic tangent.
+ And this is why we get this diagonal matrix here again, which is the derivatives of the hyperbolic tangent on the diagonal.
+ OK, so very similarly, we get the gradients of the loss with respect to the parameter matrices V.
+ So these are the output weights. Here now we write it a little bit differently.
+ So here we only always consider the gradients in the Jacobians with respect to the i-th component of the outputs and summing up over all the i's.
+ So here we take the gradient of the i-th component of the output vector with respect to the output weights.
+ And that's just because in order to avoid getting some three-dimensional arrays here.
+ So if we would take this gradient of the full vector with respect to the matrix, this will give us a three-dimensional array.
+ And if you want to stay with the matrices and vectors, we can just do this component wise and that's just written here.
+ So again, we have to sum up over all these time steps.
+ So we take the gradient of the loss with respect to the i-th output component and we chain it with the gradient of the output component with respect to the parameter with matrices V and the output weights.
+ So what does this give us? So this part we've already computed before and the second part here, the output weights V, they map the hidden state at time step t.
+ So they combine with the hidden activations at time step t to form O.
+ Because of that, if we derive this with respect to V, we get the hidden activations of t.
+ And mind you, this is an outer product.
+ So we have a vector of the same dimensions of V as O here and we have the vector H transposed.
+ So this is an outer product which will give us a matrix and this matrix will have the same dimensions as the matrix V here.
+ Alright, then what we are left with is just computing the remaining gradients of the loss with respect to the other parameters W and U.
+ And the principle is quite similar, so we always have to sum over the time steps t and we write it component wise just as we saw before.
+ So then we need to take the loss with respect to the hidden in both cases and that's these two parts here.
+ And then we chain it with the derivative or the gradient of the i-th component of the hidden states with respect to the parameter matrices that we see here.
+ And it's very similar to the case of V, so I will skip the details because we just saw in the previous slides how to do this in the case of V, but it's exactly the same here.
+ But that's how we use back propagation through time to compute the full gradient of the loss with respect to the weight matrices W, U, V and the biases B and C.
+ So these are shared over time.
+ Alright, now in practice there's a problem with this standard back propagation through time.
+ And this is because that the propagation of the gradient through all the previous nodes of H(t) when they are unrolled is expensive.
+ And this is also unstable because it leads to vanishing and the exploding gradient.
+ So what can we do about this?
+ So one solution to this is something called as truncated back propagation through time and this is really simple.
+ So what we do is that in the forward pass, we compute this for the entire graph that we get.
+ However, now in the backward pass, we will truncate the gradient after some fixed interval.
+ And this is usually aligned with mini batches that you might take.
+ And therefore, we can use now sequential data during training.
+ Alright, so as usual, I have some questions for you.
+ So how back propagation through time really works?
+ So now try to give an intuitive explanation for this.
+ And we would like you to discuss the differences to regular back propagation.
+ And then I would like you to think about whether we could also use just the gradient of the loss with respect to the network's output at each time step to train the RNN rather than forming the gradient as we have done in back propagation through time.
+ So where this would mean is that if you use the gradient of the loss with respect to the network's output, we would basically just ignore this recurrent contribution.
+ So do you think that this could be done?
+ And what would be the consequence of this?
+ Alright, so this brings us to the end of this video, and I will see you in the next one.
+ In this video, we will introduce
+ long short-term memory networks which are also called LSTMs.
+ So they are the special class of recurrent neural networks that was
+ developed specifically to address some of the difficulties that we
+ saw when training these recurrent neural networks.
+ So let's get started. Long short-term memory or LSTM.
+ So before we dive in,
+ I want to quickly point out the connection between
+ the backpropagation through time equations
+ that we saw in the last video,
+ and the vanishing and exploding gradients
+ problem that was discussed previously.
+ So if you remember, the calculations of the gradient of the loss with
+ respect to the hidden node activations in the backpropagation through time,
+ then there was this term of the Jacobian of the hidden states
+ at time of t plus one with respect to the hidden states at time t.
+ Now, this Jacobian repeats through
+ the recurrent chain and it carries the gradient backwards.
+ So the gradients from time step t before,
+ it carries them backwards towards
+ the gradient at time step that we are currently looking at.
+ What this means is that this particular term comes from the Jacobian.
+ So the weight matrix W transpose times
+ the diagonal of the derivative of the activations at the time step before.
+ So this matrix is applied repeatedly as we go backwards in time.
+ So first, we apply it to the gradient from the loss with respect to
+ the hidden nodes at time t plus one and then at the next time step,
+ we would go back even further and this whole thing
+ again would be multiplied again by a term that would be same as this one.
+ So just with the derivative here with respect to H at time t.
+ So you can imagine that as we multiply repeatedly with this matrix,
+ we need to look at the eigenvalues of the matrix and as we discussed before,
+ if you do an eigenvalue decomposition of this kind of a matrix,
+ the eigenvalues for the different components,
+ if they are smaller than one,
+ then we are likely to get the vanishing gradient problem and if they are larger than one,
+ then we likely get the exploding gradient problem.
+ So I'm saying likely here because here,
+ we do not have the contributions of the outputs also.
+ So the output contributes to the gradient as well.
+ So that's why it's not easy to exactly say that this does.
+ Nevertheless, if these two cases apply,
+ then it's quite likely that if this happens repeatedly in this chain,
+ then we will get either a vanishing or an exploding gradient problem.
+ So before we now introduce the LSTM and how it
+ addresses these problems of vanishing and exploding gradients,
+ I want to quickly introduce
+ a new visualization of a recurrent neural network unit.
+ So remember before we used
+ these earlier the computational graph kinds of representations.
+ Now here, we are picturing a regular RNN or
+ a vanilla RNN unit where you have inputs X that are coming in at time t,
+ and you have context from the hidden units
+ from the previous time steps coming in,
+ and these are combined with 10H non-linear layer here,
+ giving the hidden states at time t,
+ and also contributing to the computations of the output at time t.
+ So if you look at the LSTM,
+ things get a bit more complicated.
+ So these LSTM networks or LSTM cells were introduced
+ quite a bit before in 1997 by Hochschreiter and Shmituba,
+ and they were specifically designed to deal better with the problem
+ of vanishing and also to some extent the exploding gradient problem.
+ So what we have here are basically the memory cells,
+ and these have these special gates,
+ and these gates are basically the key to this entire architecture.
+ So we actually have these three gates.
+ We have forget gate and input gate and an output gate,
+ and these gates can be then trained so that they
+ actually are components with trainable weights by themselves,
+ and they decide what part of the input to let into the cell,
+ when to clear the cell, and when to forget parts of the content of the cell
+ that it's already stored, and as well as when to let information into the output stream.
+ So we have different gates here.
+ So if you look at the cell here just as before,
+ then we have the forget gate that looks at the new inputs that are coming in,
+ and at the from the hidden state from time step H of t minus one,
+ and then we have the input gate that looks at the new inputs,
+ and hidden state H of t minus one to then decide which values would then be updated.
+ And then we have again the output gate which then contributes to
+ this part that you see here.
+ So we have a stream that then maps the cell state from one time step to the next
+ with a linear mapping as well.
+ Let's look at this one time step at a time in more detail.
+ So here we see this top line of the cell.
+ So we have the cell state from the time step before,
+ that is C of t minus one, and this is then combined with the forget gate
+ and also with the input gate that you see here.
+ But in general, this just flows from one time step through the cell
+ and just flows out through the next time step
+ by combining the information of the forget gate and the input gate.
+ Then we have the forget gate at the beginning, as you see here.
+ So the forget gate is referred to as F of t.
+ Now, as I said, this forget gate also has its own set of weights,
+ and it combines with the inputs of the hidden states
+ from the previous time step before and the input X of t at time step t,
+ and it combines them with its own bias,
+ and then everything is put through a logistic sigmoid nonlinearity.
+ So because it's a logistic function here,
+ the output will be between zero and one,
+ and we will use that to influence how much of the old cell state
+ we want to keep or how much we want to forget.
+ So in the extreme case, F of t could be set to zero,
+ then you would completely forget the old cell state that you had.
+ And if it's set to one, then you would completely remember
+ everything that you have in the cell state before.
+ So that's how this controls the information flow.
+ Okay, so we also get new inputs, and we want to let the network
+ decide whether it wants to let it into the cell content.
+ For that, we have trainable input gate I of t.
+ And it's this part here again, trainable input gate I of t.
+ And it has its own set of weights and biases.
+ And it again takes the same input vector at the current time step
+ and the hidden state from the previous time step.
+ And it's again squashed with a logistic sigmoid function,
+ which is between zero and one.
+ Then we have the candidate cell state or the C tilde sub t.
+ And this again has its own set of weights and its own biases.
+ And it takes the same input as before, the input at current time step,
+ as well as the hidden state from the previous time step.
+ And it maps it now through a hyperbolic tangent.
+ So this now can be between minus one to one.
+ So the candidate cell state is depicted here in the diagram.
+ Then we form the new cell state at time step e by element wise
+ combination of the forget gate and the old cell contents at t minus one.
+ And we decide with the input gate how much of the candidate cell state
+ C tilde that we want to let in.
+ So these both are element wise operations here.
+ So the nice thing about this is that this is a mapping of C
+ onto itself with an adaptable weight f with this forget gate.
+ And this is realized as an adaptive time constant.
+ So this can be a quick forgetting mechanism,
+ but it can also be set to very high values.
+ And then you would remember the information from the past for a very long time.
+ Plus you are flexible to how much new information that you want to let in
+ into this cell state here.
+ So that's what happens here.
+ Okay, so the last step is to compute the outputs of t.
+ Again, we have a set of weights and biases.
+ And we use the same input just as before,
+ as well as the hidden state from t minus one.
+ And we put this through a logistic function here,
+ which is between zero and one.
+ So all of these gates have outputs between zero and one.
+ And we use it to decide how much of the non-linearly mapped cell state
+ that we want to let in into the current hidden state h of t of the LSTM cell.
+ So this is then passed on to the next time step
+ and as well as to the following cells and so on.
+ So because we have this nice information flow on top here of the cell state c,
+ this means that when we also backprop in the end,
+ here the gradients can flow very nicely.
+ So here we don't really have any multiplications with weight matrix w.
+ So we only have element wise updation here.
+ So there are also no non-linearities involved.
+ So we have a linear mapping of c onto itself here.
+ So we only have a linear mapping and we let some new information
+ that we let into the input gate here,
+ but everything is combined in a linear way.
+ So on top here, the gradients can flow very nicely.
+ So LSTMs are really quite powerful.
+ So they're very flexible with their gating mechanisms
+ and they can gate the information flow
+ so that the information from the input stream is made internal
+ and comes into the cell state for further computation.
+ So they can also extract features of the current input
+ and add them to the cell state.
+ So they are also able to selectively forget and remember features.
+ And this is really an important property of LSTM cells.
+ So another good point is that we have a clear meaning
+ for these different variables that we use.
+ So we have clear weights that we know belong to different gates.
+ And overall, because of this nice information flow
+ on top of the cell state that we saw,
+ we have fewer problems with weight decay.
+ And this overall leads to much nicer training
+ than the regular RNNs.
+ So there's a nice blog post that I want to mention.
+ And there's also a paper by the same authors.
+ So this is from the blog post of Andhraj Karpathy.
+ So here in this paper, they looked at an LSTM cell
+ and after that they trained it,
+ they wanted to try and better understand
+ what the LSTM cells actually learn.
+ And then they just basically correlated the activity of the LSTM cells
+ with the different features that they came up with in a brute force way.
+ So interestingly, what they found was some of the cells
+ that when they were trained on, for example, a text prediction task,
+ they found that some of these cells would become sensitive
+ to positions in the line.
+ And that's what you see on the top here.
+ So towards the end of the line, these cells would have higher values,
+ indicating that the end of the line is near.
+ And they also found that some cells, for example,
+ turned on inside these codes.
+ So whenever they encountered a code,
+ then they gave high activation here.
+ So we have cells that also track whenever a code is open
+ and when a code is ended.
+ So another property that they saw is that we have cells
+ that robustly activate inside if statements here.
+ So if you have a piece of code that your network is looking at,
+ then we got high activations where specific cells were activated
+ when you have these if statements.
+ But these are only some examples that they found.
+ And many cells that they found here, like in the bottom,
+ are really hard to interpret.
+ So this is what they say here.
+ So if you look at the output of the cells that are shown here,
+ it's really not very clear what they are actually doing.
+ However, it's extracting some kind of features
+ that overall help the network to make correct predictions.
+ All right, so that brings us to the end of this video.
+ And I have three questions for you.
+ What are the differences between a vanilla recurrent neural network unit
+ and a long short-term memory cell?
+ The second question is why are vanishing or exploding gradients
+ less of a problem in LSTM cells?
+ And the final question is why is it reasonable to say
+ that LSTMs can learn on varying timescales?
+ So that also brings us to the end of this video.
+ I will see you in the next video. Thank you.
+ [BLANK_AUDIO]

@@ -1,0 +1,710 @@
+In this video, we'll discuss a popular concept of sharing parameters across different parts
+of the network, and we'll also discuss a related technique of tying parameters of two networks
+to take similar values to each other, and thereby regularize both of them.
+We will discuss parameter sharing again in a lot more detail later on in the course when
+we'll talk about convolutional neural networks and recurrent neural networks, but we already
+mention this concept here because it allows us to restrict the capacity of our network
+in useful ways that help us make the most out of our limited data and to avoid overfitting.
+So, let's dive right in.
+Parameter sharing and parameter tying.
+One big reason to use parameter sharing across different parts of our neural network is that
+If we can do so, then we implicitly have more data for training these parameters because
+different parts of the neural network can help in training these parameters.
+One example for this is in convolutional neural networks, where we share the parameters or
+filters across the entire input image, so across different spatial dimensions.
+Without this parameter sharing in a convolutional neural network, we would have to learn feature
+detectors for each input patch separately, and with parameter sharing, we can just use
+one filter, one of these feature detectors, and use it for every input patch, and that
+gives us invariance to translations, and it also gives us, well, just more data for learning
+these filters because every input patch actually gives us information for these filters and
+for the weights in these filters.
+Another example is in recurrent neural networks, where we actually apply the same network at
+each time step.
+So there we have parameter sharing across time, whereas for convolutional neural networks,
+we had parameter sharing across spatial dimensions.
+Another reason for using parameter sharing is to control the capacity of a network, and
+in particular to control it and nudge it towards actually encouraging search for regular patterns
+in the data, and this introduces the prior knowledge that we're actually interested in
+these regular patterns.
+Last but not least, parameter sharing also limits the memory cost of our neural networks
+because even if we use a particular weight thousands of times in the neural network,
+we only have to save it once.
+So in particular, if we save the model to disk, we only need to save one copy of this,
+and we know implicitly where to use this in the network.
+One example of parameter sharing is in multitask learning, where we have one neural network
+that actually tackles multiple different tasks at once.
+So on the right here, we have an example where we have an intermediate level shared representation,
+H super shared here, and then we have individual model heads, H1, H2, H3, 4, 3 different tasks.
+And then we can use examples from the different tasks, so let's say we have examples from
+task 1 and from task 2, then we can use these with backprop to actually train the weights
+along this path with samples for task 1 and along this path for samples of task 2.
+And notice that both of these actually can be used to train this shared representation,
+H shared, and then when you actually want to work on a third task, then you already
+can use the shared representation as an input to the shared task, and maybe for the third
+task you only have very few data points, then you can already start from a strong shared
+representation.
+And this has a similar effect as actually having additional data if the tasks are related.
+A variant of parameter sharing is where you don't actually share the same parameters,
+but where you actually just encourage weights to be similar to each other.
+So for example, you can train a neural network to be similar to another neural network.
+And for example, if you have two different tasks or the same task on a different input
+distribution and you want to or you expect that the networks should actually be quite
+similar also in their weights, then you can actually add a soft constraint.
+So here a soft constraint, not a hard constraint, not that they have the same weights, but that
+they have similar weights.
+So that's why it's a soft constraint.
+So if we have a model A with parameters theta A and a model B with parameters theta B, we
+have model predictions of model A as y hat of A and model predictions of this model B,
+then we can actually say if these tasks are similar enough, then we can try to tie their
+weights together to, for example, through L2 regularization to say that each of the individual
+weights, so weight one of network A should be similar to weight one of network B.
+And we'll quantify that actually through an L2 penalty and add that with a particular
+strength or optimization of network A or network B or of both of their weights in order to
+basically exploit that we have additional data from a related task and we can use that
+to regularize each of the individual tasks and get better generalization that way.
+All right, that brings us to the end of this video.
+And as always, I'd like to leave you with some questions.
+So I encourage you to pause the video here and think about them before moving on.
+And I'll see you in the next video.
+Thank you.
+In this video, we'll discuss ensemble methods for deep learning.
+Creating ensembles of multiple models is a classical tool in machine learning to reduce
+overfitting.
+And here, we'll see several specialized ways for creating such ensembles in deep learning.
+Let's dive right in.
+Ensemble methods.
+One very popular type of approach for building ensembles in the machine learning literature
+is called bagging.
+Bagging is short for bootstrap aggregation, and it works as follows.
+So you draw different types of bootstrap samples of your training data, and then you train
+models on each of them.
+Now what is a bootstrap sample?
+It is given a data set in order to generate a bootstrap sample, like this here, for each
+of the data points in here.
+You draw a uniform random sample from your original data set, and you do that with repetitions.
+So it is very possible to get copies, one, two, three, four, of a given single data point,
+and have other data points not occur at all in a bootstrap sample.
+And so we draw many of these bootstrap samples.
+In this case, we have visualized three of them, and they are quite different.
+And since they are quite different, and we fit a classifier on each of them, the classifiers
+are quite different.
+And these different classifiers then make different predictions, and in particular,
+they make different errors.
+There is a theoretical result, also due to the author of this bagging paper, Leo Breiman,
+that computes the overall generalization error of an ensemble in terms of the individual
+strengths of each of the models, and the degree to which the errors that are being made by
+the ensemble members are uncorrelated.
+And if your individual models are good, and they make uncorrelated errors, then you overall
+get a very good performance.
+Now, you want diversity between your models in order to get that uncorrelated errors,
+and you want them to be good.
+Relating this to the bias-variance discussion we looked at before, since we are drawing
+these bootstrap samples, and we are not fitting models on the original data, we actually introduce
+some bias.
+But by actually aggregating across these different models with diverse predictions, we reduce
+the variance a lot.
+And so, typically, bagging improves performance quite a bit.
+In deep learning, however, bagging is actually not that popular.
+One reason for this is likely that we don't really need the bagging part in order to actually
+obtain diverse models.
+We can simply rely on the stochasticity of stochastic gradient descent, because if we
+actually run stochastic gradient descent on the same neural network with the same hyperparameters
+many times, it will yield different local minima.
+And these local minima tend to actually be quite diverse and to make uncorrelated errors,
+which is precisely what we need in an ensemble.
+And then, like in bagging, we would aggregate the output by, for example, averaging them.
+Now, deep ensembles, in contrast to bagging, do not actually introduce bias, but they reduce
+variance.
+So, this is great.
+Of course, there's also downsides, namely, if you actually afford assembling k models,
+then this does yield a k-fold increase in complexity for the training time, for the
+prediction time, and for the storage requirements.
+So, while you actually get better performance, it doesn't come for free in those dimensions.
+These deep ensembles actually do perform surprisingly strong, and particularly strongly for the
+task of uncertainty quantification and performance under data drift, under data shift.
+So, uncertainty quantification, if your models make different predictions, then you're uncertain.
+If they make the same prediction, you're certain.
+And you can actually use this very simple empirical estimate of uncertainty to quantify
+how uncertain you are, and it's actually quite well calibrated.
+And performance under data shift is what's actually visualized on this slide here.
+So, data set shift means that your test distribution is not identical to your training and validation distribution.
+And one way in which you can, for example, have a shift in data sets is visualized on
+the right in this benchmark ImageNet-C.
+In ImageNet-C, you have different types of corruptions for your data.
+For example, you have things like speckle noise, or Gaussian blur, or spatter, or you
+change the saturation, and so on and so forth.
+So, there are these different ways in which you can corrupt your image, and in which you
+can then shift the entire distribution of your data.
+And these deep ensembles actually do yield surprisingly strong performance, not only
+under uncertainty quantification, but also for performance under this data shift.
+So, if you train on the original ImageNet and then you test on ImageNet-C, they're actually
+doing surprisingly well.
+So, even though deep ensembles work surprisingly well for uncertainty quantification and robustness
+under data shift, ensembles can be improved even further by actually increasing the diversity
+of our ensemble members beyond what can be achieved by stochastic gradient descent.
+And one way to do this in particular is to actually use different hyperparameter settings
+for the training pipeline in the individual ensemble members.
+The resulting approach is called hyper-deep ensembles, and basically in hyper-deep ensembles
+you carry out some hyperparameter optimization run, and then you can directly reuse the evaluations
+from this hyperparameter optimization in order to build an ensemble.
+And this is an approach that we've actually previously used in our paper on auto-escal
+My first author is Matthias Feuerer, a PhD student of mine, and this was done in 2015
+in the context of non-deep learning, but this actually has now been shown to directly carry
+over to deep learning, and to in particular also yield really good performance for this
+robustness under data shift.
+We've also extended this to look at increasing the diversity of our neural networks, the
+individual ensemble members, by actually using different neural architectures for the different
+ensemble members.
+And this approach then is called neural ensemble search and achieves very, very nice diversity
+results and also again very good performance for uncertainty quantification and robustness
+under data shift.
+Now while all of the previous methods I talked about were costly in terms of building the
+ensemble, so if we wanted k ensemble members we would have an overhead of a factor of k,
+this is not the case for the approach of so-called snapshot ensembles.
+So this works as follows, you basically run SGD with restarts, something we saw before
+in our previous lecture, which basically had these cosine annealing phases of iterative
+convergence, and then what you do is you take snapshots of the weights before each
+of the restarts.
+So right after your learning rate has converged to zero and you're about to restart, you actually
+take a snapshot of the weights, save them away, and then in the end you assemble these
+different snapshots.
+And if you run this approach with something like three snapshots, then you actually get
+similar performance as deep ensembles get with three ensemble members.
+And the history actually of this paper was very interesting, snapshot ensembles were
+introduced by Huang et al. based on a previous archive paper in which we had shown this SGD
+with restarts, and then we again actually looked at this evaluation of snapshot ensembles
+against deep ensembles, and both papers were actually published at the same conference
+at ICLE 2017, so this is how publishing on archive goes these days.
+Here's a nice visualization of this procedure, so this here is a standard run of stochastic
+gradient descent, so it starts here, runs down there into a local optimum and finds
+this solution, and in our cosine and leading work we actually do iterative stages of convergence,
+so we converge to this one local minimum and then to another local minimum and then to
+another local minimum, so this one and this one and this one, and then these are the
+snapshots for snapshot ensembles.
+As I mentioned before, this saves time during the training, so the training complexity is
+exactly the same as for a single training run as we had with stochastic gradient descent
+with restarts, it was the same complexity of doing one long cosine and leading run,
+but you still have this k-fold overhead here in terms of memory and in terms of the time
+taken for predictions, so the latency when you have k ensemble members.
+All right, this brings us to the end of this video, and as always I'd like to leave you
+with some questions, I encourage you to think about them, and I'll see you in the next video.
+Thanks!
+In this video, we'll discuss data augmentation, probably the single most important way to
+regularize modern deep neural networks.
+The more training data we have, the more our networks become constrained to actually fit
+the function we want them to fit, rather than fitting another function that would also fit
+a smaller training data set.
+So if you can generate additional training data, then this is a great way to regularize
+our networks.
+Let's dive right in.
+Data augmentation.
+So the simplest way to get better performance in machine learning is to simply get more
+data.
+There's this fundamental slogan, there is no data like more data.
+This is, of course, yeah, might sound dumb, but if you can get more data, then get more
+data, it typically helps a lot.
+Here we have a visualization of some curve fitting based on relatively few data points.
+If you just get more and more data points, you will get a better and better fit.
+And if you have the choice between investing a lot of time to build a better model, or
+actually go and get more data, and most of that is roughly the same cost, then getting
+more data will probably give you better performance.
+You can also, of course, go and get data from related problems or related sources, or you
+can generate this data yourself by data augmentation.
+And data augmentation is actually really probably the most important regularization method in
+deep learning.
+So what is data augmentation?
+It's very common in deep learning, and it's used to create additional training data from
+your existing data.
+We can very nicely give examples here from computer vision, because we can visualize
+them, but we will also see data augmentation for other types of data later on.
+So if we have an image of a cat, like this one, and if we make it smaller, well, the
+human visual system would still say, well, that's still a cat.
+If we reflect it, then we would still say, this is a cat.
+If we would rotate it, we would say it's a cat.
+If we stretch it, then, wow, it's probably still a cat.
+Maybe that's stretching it a little bit.
+But if we flip it completely around, then at some point, it's looking less and less
+like a cat.
+But you're already seeing where I'm going with this.
+We can do all of these different transformations of the data and still preserve the class
+cat, unless we do too much of these transformations.
+At some point, it's actually not a helpful data augmentation anymore.
+So there are things you can do that would be hurtful to have in your training data.
+Most importantly, the hypothesis that we learn, so the model that we fit, will actually
+learn a representation that's invariant to these perturbations.
+So if, for all of our training images, we rotate them, say, up to 30 degrees or something
+like that, and if we then take a test image and we rotate it a little bit, then, typically,
+we'll get a similar prediction as for the non-rotated picture.
+And that means our model is now relatively invariant to these perturbations.
+And while this data augmentation often yields very substantial improvements, however, of
+course, you need to know which perturbations you want to be invariant to.
+If you have a task such as SVHN, which is actually looking at numbers or just MNIST,
+and then you reflect your data, then, well, all of a sudden, a 6 might look like a 9.
+And that's not what you want.
+So you need to be careful about what type of transformations of your data you want to
+allow.
+So one question would be, well, what data do we actually apply these augmentations to?
+And I'll actually give you maybe half a minute to think about this, and then we'll move on.
+So the solution is we only apply this to the training data.
+We definitely don't only want to apply this to the validation data or only to the test
+data because, well, whatever we do to the validation data, we should also do to the
+test data and vice versa in order to have the validation performance be an unbiased
+estimate of the test performance.
+We could, in principle, also apply it to all the data.
+How would we do that?
+Well, there, during training, we would do transformations, and at validation and test
+time, we would also do transformations.
+So given a test image, we would do different types of transformations of it, and then,
+for example, average the results.
+And this is actually also possible.
+It's called test time augmentations.
+The typical type of data augmentation that is used most widely is only for the training
+data.
+All right.
+So basically, there were two correct answers here, only the training data or all the data.
+So we just looked at computer vision for some particular object recognition, some of the
+transformations we could use there.
+For other domains, we can also have them, for example, in speech recognition, we could
+simply add some background noise, or we could change the tone a little bit, or we could
+change the speed of the speech.
+And still, we should be able to recognize the same utterances, the same words, et cetera.
+And therefore, we would want to have representations learned that are invariant to these transformations.
+And if we create data augmentations that include these, then we'll encourage a learned representation
+that is indeed invariant to these.
+For example, if we do a text classification, an IP in general, then we could also think
+about replacing words by synonyms, et cetera, et cetera.
+So for most applications, when you think for a little bit, you can come up with some data
+augmentations that you would actually kind of like to be invariant to.
+Now, one question that we already touched on before, how much of these augmentations
+do you apply?
+Well, if you change the speed of speech by a factor of five or so, then at some point,
+you probably don't want to be invariant to this anymore.
+It doesn't sound like the same utterance anymore.
+If you stretch your cat tenfold in widths or height, then it also doesn't look like
+a cat anymore, et cetera.
+And so the question is, well, how much of these augmentations do you apply?
+And that can actually be cast as a hyperparameter optimization problem.
+So you simply say, these are my possible augmentations.
+Now please go find me the hyperparameters that actually, when you train with them, give
+me the best validation performance.
+And that's precisely what the work on auto-augment by Kubrick et al. did.
+So they realized that, well, we can easily evaluate a combination of different augmentations.
+So not only just one, but a whole combination of different augmentations and of augmentations
+and their respective strengths.
+So how much of each of them do you apply?
+And in order to do that, you would simply train the model with this combination of augmentations
+and then evaluate the resulting model on a validation set.
+And then you get a scalar score of how good is this combination of augmentations.
+And then you can actually have a meta-level search process that searches for good settings
+of these hyperparameters automatically.
+And you can use many different methods for that.
+We will cover these methods in our module on hyperparameter optimization.
+But in auto-augment, Kubrick et al. used a simple policy gradient method.
+Now the results of that were that, well, performance was much, much improved over previous pipelines
+where there was just some manual augmentation.
+But this was a paper that had a very large computational cost in order to search for
+the best combination of these augmentations.
+They evaluated about 15,000 different combinations of different augmentations for each data set.
+And a follow-up work in the year after by the same first author actually dramatically
+simplified this process.
+So rather than optimizing the choice of the augmentations, they now actually sampled random
+augmentations.
+And there were only two hyperparameters that remained to be tuned, namely capital N, how
+many transformations to use at each time.
+So they would still use more than one transformation at a time.
+So for example, they would shrink the image a little bit and rotate a little bit.
+So how many of these transformations to use at each time.
+And then capital M, the strength of all of the different transformations.
+And this was just one hyperparameter that was the same for all the different transformations.
+And this actually was dramatically cheaper than auto-augment and just yielded the same
+or very similar performance.
+And so Rand augment actually then became a pretty common thing in the computer vision
+literature because it yielded good performance and was fast.
+In a recent paper by my PhD student Samuel Müller and me, we actually introduced a yet
+simpler method that is yet better.
+So this is called trivial augment.
+And this works as follows.
+So it is really simple.
+For each image, you sample just a single augmentation, and then you sample a single strength for it.
+And that's it.
+And there is no need for tuning, other than, of course, choosing the candidate set of augmentations
+and strengths.
+But there we took exactly the same that auto-augment and Rand augment also used.
+And so while for auto-augment, you had to evaluate these 15,000 different configurations,
+for Rand augment, you still had to tune two hyperparameters.
+So that might still be 50 evaluations or so.
+For trivial augment, there is zero overhead.
+And the performance is actually even better than Rand augment and auto-augment.
+And so we believe that this is going to become a new baseline or a new default for many different
+computer vision pipelines.
+Of course, I just mentioned there is no need for tuning at all.
+However, of course, this choice of the candidate augmentations and of the strengths, well,
+the range of the strengths, that is still actually an interesting hyperparameter.
+You could also say, well, I want to have this set of different augmentations, but I want
+to have a much higher likelihood for this particular augmentation and a lower likelihood
+for these other augmentations.
+So you could actually still do hyperparameter optimization in this space, and probably one
+can actually improve this further.
+But it is already a very well-performing baseline, very surprisingly, given that a lot of compute
+was spent on this problem before.
+All right.
+So in a generalization of the state augmentation is that really what we want to achieve in
+our models, we want to be robust to noise that is being added in some way.
+So for example, by this random transformations or also just to random noise that is added.
+And this noise can be added in various places.
+So it can be added at the inputs, and then we get exactly data augmentation.
+It can also be added in the hidden units.
+So that would be data augmentations at various levels of abstraction.
+And you could even also use the same transformations as were used in trivial augment, et cetera.
+And I don't actually think that has been done, but that would be interesting.
+You can add noise, and this is typically Gaussian noise, to the weights of your neural network.
+And that is actually a stochastic implementation of Bayesian inference, and Bayesian inference
+we haven't covered yet, but we will cover it in our module on uncertainty in deep learning.
+And so basically, if we add some random noise to our weights, then we become less sure in
+our predictions, or we can converge less to a region of the space where a very small perturbation
+of our weights would already change our predictions much.
+Those so-called sharp local minima are actually quite prevalent in deep learning, and these
+sharp local minima lead to poor generalization, because sometimes, well, actually the test
+distribution is slightly different than the training distribution.
+And then in these sharp local minima, we don't actually generalize very well.
+But if we add some noise to the weights, then actually the optimization is driven more towards
+parts of the space where this addition of noise is not so bad, so more robust regions of the space,
+where also slightly different inputs will be treated quite similarly.
+And so that's why this is also a nice regularization technique.
+And finally, the last place where we can add noise is in our output targets.
+So there, what we would do is for each of our outputs, we would not say, well,
+this here is, say, a cat with probability 1, and this here is a dog with probability 1.
+But we would rather say, well, this here is a cat, and give it a 0.99, for example.
+And then when we optimize cross entropy, then actually cross entropy does not try to go
+as close to 1 as possible, but more as close as possible to 0.99, and it will then also
+be less overconfident in other parts of the space.
+And that gives us nice regularization effects.
+So previously, we talked about adding noise to our inputs, but it was always random noise.
+It was random transformations or just random pixel noise.
+And you can also add non-random noise, namely noise that is adversarial, noise that makes
+the input image look like a different class to your neural network.
+So this is the area of adversarial images, also related to adversarial attacks on neural
+networks.
+And these go as follows.
+So basically, you take some image, as of this panda, for example, and then you compute gradients
+with respect to the inputs.
+So you backprop all the way through to your network, to the first layer, and one further,
+namely to your inputs.
+And for each of the input pixels, you actually go in the direction that makes a classifier
+as bad as possible for this input image.
+And so that would be the gradient vector.
+And if we go along the line of this gradient vector just a very little bit, we end up at
+an input image that, to us as humans, looks entirely indistinguishable from the initial
+image, but to the network, this is actually now given with a probability of 99.3%.
+And that is, of course, ludicrous, and this does give rise to this area of adversarial
+attacks, which is very problematic for neural networks, and also, of course, actually for
+other models, like logistic regression and so on, where we can compute gradients.
+But here, one way we're actually exploiting this for doing better training and for regularization
+is to actually train a network on original examples, and then generate adversarial examples.
+And then we simply add these adversarial examples to the network.
+So we would add this image and say, no, this is not a gibbon, it's a panda.
+And we'd retrain and then do a loop here over this process, train a network, generate
+more adversarial examples for this network, add them to the training data, and keep going.
+And what this does is it encourages local constancy.
+So local constancy means if you go in any direction not too far from your current image,
+then you should typically not change your class.
+And by doing so, this mitigates the sensitivity to small input changes.
+The downside of adversarial training, of course, is that it is more complex than standard data
+augmentation because it requires this iteration between standard training and generating adversarial
+examples.
+But nevertheless, it's a nice technique that does improve generalization, typically.
+All right, this brings us to the end of this video, and as always, I'd like to leave you
+with some questions.
+I encourage you to have a look at them, and I'll see you in the next video.
+Thank you.
+In this video, we'll look at one of the simplest types of regularization methods, making sure
+that our network parameters don't get too large.
+Let's dive right in.
+Preference for small weights.
+A very popular type of regularization method in machine learning are so-called shrinkage
+methods.
+They're called shrinkage because they're trying to shrink the parameters towards zero.
+And the way they do this is they write a loss, so they put the regularizer into the loss
+function, and the combined loss function is the data-dependent loss.
+So how well do you actually fit your data?
+And to that, they add a regularizer, and they multiply this with a hyperparameter lambda.
+That is the strength of this regularizer.
+This regularizer then penalizes large weights, and it does so by taking each individual weight
+and taking it to the power of Q, and then different Qs give you a different regularizer.
+So a Q of 2 gives you L2 regularization.
+That gives you quadratic penalties, and a Q of 1 gives you this L1 regularizer, also
+called lasso in the literature.
+We can visualize how these regularizers act by looking at their contour lines.
+So these contour lines tell us what types of weight values are equivalent in terms of
+this penalty function.
+So what we're plotting here is the weight for theta 1 and for theta 2, let's say, and
+this L1 regularizer here says, I don't have any preference over having this value that
+has a theta 1 of, let's say for the sake of argument, 2, and a theta 2 of 0, or of a theta
+2 of 2 and a theta 1 of 0, or of likewise a case where theta 1 and theta 2 are both 1.
+In contrast, if we have L2 regularization, then there is no preference between these
+two points and this point here, which actually has a square root of 2 for both of these parameters.
+And so this resulting L2 regularizer here is often more analytically tractable, for
+example in ridge regression, but with a lower Q, such as Q equal 1, we actually have the
+property that we will pick solutions that have some weights actually set to exactly
+0.
+And the reason that that is, is illustrated on this slide here.
+So here in red, we have a contour of the penalizer, and in blue, we have different contour lines
+of the data-dependent loss.
+And so let's say we are ready to accept a penalizer that is this large here, could also
+be smaller, such as here or so, but we're not ready to accept a penalizer that is outside
+of this ball here somewhere.
+Then what we will actually pick under this data-dependent loss here in blue is precisely
+this point where one of these outer contours of the blue data-dependent loss intersects
+with this penalizer.
+And when we then look on the right side here for the L1 loss, there we see that actually
+if we're ready to pay this penalty only up to here, up to here, then, well, this here
+would actually be a higher penalty.
+That would be the solution that we picked for L2, and we're not picking it, but we pick
+this point here for which the theta 1 is 0.
+So this weight, theta 1, is just completely turned off, and we could actually just drop
+the entire connection.
+Also, of course, in traditional machine learning, where we have human engineered features, it's
+nice if we can drop some features, because then we don't actually need to measure them
+in the data.
+So that's why L1 is actually very popular in the literature.
+All right, and L2 regularization is actually what's very often used in deep learning, and
+it is typically implemented by directly changing the gradient.
+So we'll have the gradient prime is now the gradient of the data plus the gradient of
+this L2 loss here, and the gradient of this L2 loss is conveniently just, well, lambda
+times this L2 loss is just lambda times the total size of the parameters, and you simply
+add that to your gradient, and that's a very convenient way to implement L2 regularization
+directly in your networks by simply adding it to the gradient, and then changing the
+SGD update from the standard theta goes to theta minus the learning rate alpha times
+G.
+Now we have this G prime here, and well, then we can simply plug in this G prime here and
+rewrite this as follows also.
+This rewriting is convenient when we want to relate this L2 regularization to a classic
+technique that was already introduced in 1988 that is called decoupled weight decay.
+So this doesn't actually talk about an objective function and a regularizer that's added to
+the objective function or the data dependent loss, but it rather says just at every step
+of SGD I want to pull my weights towards zero a little bit by taking the current weights
+and multiplying them by a certain one minus W, and W is something between zero and one
+and typically relatively small.
+So we just change, we multiplicatively change the weights a little bit to pull them a little
+bit towards zero.
+And in this equation you then have just the learning rate times the standard gradient
+of the data dependent loss.
+And when we look at these two terms here, then we see that for SGD this is actually
+identical to L2 regularization, except here we have a learning rate times the L2 regularization
+strength and here we just have this weight decay.
+So this is identical if we set the regularizer to weight decay divided by the learning rate.
+And that is precisely why L2 regularization and deep learning is actually often called
+weight decay.
+Now one thing to note actually is that the hyperparameters lambda and the learning rate,
+so the strengths of the L2 regularizer and the learning rate are actually coupled in
+L2 regularization.
+If you want to obtain the same value of this weight decay and you also then, if you change
+the learning rate, and you often do need to change the learning rate in deep learning
+as we've seen, then you actually also need to change the regularizer in order to get
+the same value of the weight decay.
+And in practice you would actually typically like to have the same value of the weight
+decay as is shown in these figures here.
+So here we have a plot that's on the y-axis has the initial learning rate and here we
+have L2 regularization and we have in red we have very poor values of the objective
+function of validation loss in this case and in blue we have very good ones.
+And we see that there is this region here that is actually very good and that lies very
+close to the diagonal.
+So if you actually have a point where currently your learning rate is here and your L2 regularizer
+is there, then well that's a very suboptimal hyperparameter setting, but if you just change
+the learning rate to a better value, something that's in this region here, well you change
+the learning rate to be higher, but that actually makes things worse.
+So it makes hyperparameter optimization harder to have this coupling.
+So you need to actually when you increase the learning rate then you also need to reduce
+your regularization factor in order to compensate for that to get the same weight decay because
+well the weight decay is just the learning rate times your L2 regularization.
+On the other hand on the right here we have a plot where here we have the initial learning
+rate and here we have the weight decay and yeah there you have the fact that all this
+area of good performance is just very axis aligned so you can do hyperparameter optimization
+by changing one parameter at a time here and it's also much easier for humans to understand
+then when you have this coupling these dependency effects, these interaction effects between
+two different hyperparameters.
+So we saw the coupled weight decay for SGD and there we saw that that is equivalent to
+L2 regularization modulo this reparameterization of W and lambda, but actually if you have
+adaptive gradient algorithms there the coupled weight decay is not the same as L2 regularization
+and there's also no constant that you can just multiply with your weight decay in order
+to get L2 regularization and the reason for that is as follows so for decoupled weight
+decay what you do is you simply take your gradients of the loss function and you run
+your adaptive gradient computation on that and then completely decoupled from that you
+do your weight decay so at the beginning of each step you just multiply your weights by
+1 minus W and then you also subtract the adaptive gradient.
+So now to regularization however the adaptive gradient computation is happening on the combined
+gradient G' of this combined loss function that is a data dependent loss plus a regularization
+loss and there we actually need to remind ourselves how do adaptive gradient algorithms
+work well adaptive gradient algorithms typically take the gradients and divide them by some
+approximation of the historical magnitude of the gradient and so if we have a particular
+weight that is very important for the loss function so if you change this weight the
+loss function changes a lot then this particular weight will have historical large gradients
+so you actually will divide its gradients by something large and well you'll also have
+regularizer for that particular weight divided by something large so you actually take the
+weights that have historically been important and you regularize them less so you allow
+those weights to wiggle a lot and that can give you a lot of variance and that can actually
+be pretty bad and that actually leads to the fact that Adam can actually generalize a lot
+better when you use decoupled weight decay and that gives rise to the popular variant Adam W
+Adam with decoupled weight decay and here is a visualization again where well also you have
+these somewhat more diagonal looking surfaces but more importantly the color here you don't see any
+real blue color in here whereas in this decoupled weight decay there is much more blue color the
+blue color are these much better performances and just in the whole range of the regularization
+parameter and the initial learning rate there is actually just no combination of those two that
+leads to as good generalization as when you use decoupled weight decay so here you don't have an
+equivalence anymore but decoupled weight decay can actually give you better generalization alright
+this brings us to the end of this video and as always I'd like to leave you with some questions
+so I encourage you to pause a video here and think about them before moving on and I'll see you in
+the next video thanks
+In this video, we'll discuss a way to combine different regularization methods in a so-called regularization cocktail,
+which aims to choose the mixture of regularization methods that works best for a particular data set at hand.
+Let's dive right in.
+Regularization cocktails.
+So we heard a lot about different types of regularization methods,
+In the end, the big question is always, which regularization method should I use on this particular new data set?
+There's a lot of different methods. Many of them have subsidiary hyperparameters,
+such as the dropout probability P, the weight decay strength W, the L2 regularizer lambda,
+the strengths of the parameter tying, different types of augmentation hyperparameters, etc. etc. etc.
+And how should we set them? Which ones should we use and which hyperparameters should we use for them?
+And often this is actually in the community decided based on some of the results that were published before.
+For a particular data set, there is a particular pipeline with different regularizers that are just being copied from paper to paper.
+Or based on personal experience, some people really like dropout, some people really like decoupled weight decay, and so on.
+But in essence, this really is a problem of hyperparameter optimization.
+It's a problem of finding the combination that optimizes validation performance.
+And in fact, you can do this jointly, you can solve this optimization problem jointly,
+and that actually does yield best performance.
+And we recently did this in a paper called Regularization Cocktails,
+which basically find the right combination of these different types of regularizers,
+a dose of dropout and a little bit of decoupled weight decay, and so on.
+Just find the right cocktail, the right mixture of these regularizers.
+So a case study for regularization cocktails that we had in this paper was for tabular data.
+So this whole paper was on tabular data.
+And tabular data is in particular interesting because it can be considered the last unconquered castle for deep learning
+in that traditional machine learning methods actually still perform best there.
+Particular gradient-boosted decision trees, such as XGBoost or CatBoost, perform really well there.
+And so far better than deep learning.
+That is, they did, until actually our regularization cocktails came along.
+And so what we showed in this paper is that a simple multilayer perceptron with 13 different types of regularizers listed here,
+and I'm not going to talk about all of them right now.
+Some of them we discussed in the lectures, others are more advanced.
+But so well tuned combinations of these different 13 different regularizers actually significantly outperformed XGBoost
+and also CatBoost and other types of baselines.
+And this is really the first time that a deep neural network outperforms XGBoost
+in a fair comparison over a substantial number of data sets.
+In this case here, 31 previous approaches used a couple of data sets, but then maybe didn't tune XGBoost.
+And you, of course, also need to tune XGBoost if you tune your deep neural networks, et cetera.
+And so this is really the first deep learning approach that holds up.
+We evaluated a lot of other deep learning approaches that just didn't work very well.
+And yet the surprising thing is that this is a statistically significant result.
+And it's very surprising that actually this multilayer perceptron with regularization cocktails already has a better rank
+compared to XGBoost after 15 minutes of computation.
+And as time goes on, this gap between XGBoost and the regularization cocktails gets larger and larger.
+So the regularization cocktails are more optimizable.
+But even within 15 minutes, they already outperform XGBoost.
+And the hyperparameter optimization method there we used is called Bob,
+and we will cover that in our lecture on hyperparameter optimization.
+So I think this is a nice way of looking at regularization.
+There's a lot of different methods out there, and there is no single best one.
+Sometimes dropout is great, sometimes dropout is not even used, and so on.
+But one of the takeaways from this paper was that different types of regularizers are complementary.
+And if you use some structural regularization and some ensembles and some weight decay and lots of augmentation,
+then this is actually better than only using one of these different regularization techniques.
+All right, that already brings us to the end of this short video.
+And as always, I'd like to leave you with some questions.
+I encourage you to pause the video here and think about them before moving on.
+And this is actually also the last video of this week.
+So I will see you next week. Thank you.
+In this video, we'll discuss the popular deep learning regularization technique of dropout,
+including how we train networks with dropout and how we do inference in networks that were
+trained with dropout.
+Let's dive right in.
+Regularization by dropout.
+So dropout is a technique that randomly drops units from our network during training, and
+it's due to Hinton and colleagues from 2012, so relatively early in the deep learning literature.
+Dropping units can actually be implemented by simply multiplying the output by zero.
+So that means for each training data point, during training, we retain each of the units,
+the non-output units, with a certain probability p, and that p is a hyperparameter that's
+typically set to 0.5 for the hidden units, and well, maybe 0.7 or 0.8 for the input units.
+And so the important thing is that for each of the data points, you sample a different
+mask.
+By mask, here, what is meant, you multiply the output of different units by zero.
+So you drop out different units for each of your training data points.
+And then after you multiplied these outputs by zero, then the forward propagation and
+the backward propagation actually remain unchanged.
+And what you actually obtain by this dropout regularization is that you avoid a so-called
+co-adaptation of the weights.
+And this co-adaptation, what that means is that different weights can't rely so much
+on other units of the network being there.
+And so you have different paths of the network that kind of stand by themselves and don't
+depend on the other path too much.
+And that makes the whole computation less brittle and more robust.
+Note that actually in our exercises, while here we use this probability P of retaining
+the unit as the book does, on the deep learning book we're using, in the exercises, we're
+actually using this parameter P delete, so the probability of dropping out the unit in
+order to stay in line with PyTorch.
+So one way of viewing dropout is actually as an ensemble of an exponential number of
+neural networks that have shared weights.
+So in particular, 2 to the n different neural networks, where n is the number of non-output
+units.
+So if you have this network here that has four non-output units, you could actually
+have 2 to the 4 equals 16 different networks that you see here on the right.
+Each of them by dropping out a different subset of these four different units.
+So dropping none of them or kind of dropping all of them except the output.
+And the nice thing is that at each training step when you sample one of these masks,
+so this here would be for example one mask, mask meaning you multiply the outputs of this
+here by 0 and of this here by 0, that is the mask.
+So only a tiny fraction of the possible sub-networks are actually trained in each step.
+So for one training data point maybe you would pick this one, for another training
+data point maybe you would pick this one, for another one this one and so on.
+And if you have an exponential number of neural networks and well a much larger number of
+non-output units than we have here, let's say we have I don't know a thousand non-output
+units, then we have an exponential ensemble of 2 to the 1,000 possible masks, possible
+networks and we're never going to touch all of them actually by our training.
+But the cool thing is that because there is weight sharing you actually implicitly train
+all the other sub-networks by only looking at a very small subset of them.
+So if you for example for one training data point sample this mask, then in this mask
+or by training along this path you will train the weights along this path.
+And these weights again occur, let me color this actually in blue here, so this one also
+occurs here and it also occurs here and it also occurs there.
+So every time you train one of these networks you actually train an exponential number of
+these networks partially.
+And likewise you also train this red weight here, sorry the weights along this red path
+which also occur in various parts of the network.
+And so this is central here.
+You have an exponential ensemble but you only have your standard copies, like a single
+copy of each of your weight matrices and when you train along one path then you simply update
+the weight matrix along this path.
+And the updates of that weight matrix then affect all the other sub-networks that have
+this weight matrix in common.
+So we talked about how to train with dropout but in the end we also want to make predictions,
+we want to make inference.
+So in order to predict optimally what we would like to do is to actually look at the predictions
+of all this exponential number of different networks and then make predictions with them.
+But that's of course infeasible if n is reasonably large due to the n is completely impossible
+to evaluate.
+But what we can do, what we would want to do in principle is to actually average the
+predictions of these 2 to the n sub-networks.
+So let's write this a little bit more formally.
+So each of these sub-networks is actually defined by a binary mask vector that we're
+going to be calling mu here.
+And then each sub-network defines a probability output distribution for each of your inputs
+x, gives you a probability of a y given this mask.
+And the correct prediction, so that would be this sum over these 2 to the n possible
+sub-networks, that would say well what's the probability of sampling this mask times the
+probability that we get for our outputs given this mask?
+And we simply then sum this or simply in principle we would sum this over all the masks mu, but
+mu there is 2 to the n of these possible masks.
+And of course this is not feasible because 2 to the n is too large.
+So what we do in practice is then one could do actually a Monte Carlo approximation.
+So simply sample 10 to 20 masks and that is actually already quite reasonable.
+And it also gives you a uncertainty estimate.
+If you get very similar predictions with these 10 to the 20 masks, then you're quite certain
+about the data point and if you get very different predictions, then you're very uncertain.
+The second solution is faster that doesn't need to do 10 to 20 predictions, but just
+does a single prediction with the full network and it simply scales all the weights by this
+probability p.
+And this is an approximation to this equation here, but it's very fast and therefore also
+quite commonly used.
+Alright this brings us to the end of this video and as always I'd like to leave you
+with some questions.
+I encourage you to pause the video here and think about them before moving on and I'll
+see you in the next video, thank you.

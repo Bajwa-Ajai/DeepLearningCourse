@@ -1,0 +1,1001 @@
+Hello and welcome back to Foundations of Deep Learning.
+In this week we will discuss all about convolutional neural networks and as you know CNNs are at
+the core of the deep learning field today.
+We will first start this lecture with a brief overview of ConvNet and look at some of the
+current applications that have been revolutionized by them.
+Then we will touch a little bit on the history of how people came up with this idea of using
+convolutions. This primarily comes from neuroscience observations.
+Next we will look at convolutional operations in more detail
+and we will look at the main advantages of convolutional operations.
+Then we will briefly look at some of the miscellaneous convolutions such as
+transpose convolutions, group convolutions and so on.
+And then we will discuss pooling operations which are also quite common to use in CNNs today.
+So let's dive right in.
+Introduction to convolutional neural networks
+Let's first review the structure of a regular multi-layer perceptron that you learned about
+a few lectures ago. If you remember multi-layer perceptrons often have this structure that
+contains an input layer, one or more hidden layers and then an output layer.
+More importantly these layers are always fully connected which means that every neuron in one
+layer is connected to every other neuron in the subsequent layer. This gives you a lot of
+parameters to learn really complex functions but at the same time for some problems this capacity
+can become too big. So if you only have fully connected layers in a really large network
+you often have a significant amount of parameters and when you don't have massive
+amounts of training data then your network can tend to overfit.
+This is one of the reasons that we have these more structured neural networks
+called convolutional neural networks or CNNs. CNNs have this typical structure which you see here
+in this slide. So instead of having input vectors we have these two-dimensional images or rather
+three-dimensional tensors because images as we all know have three channels
+and these three channels are R, G and B, red, green and blue. So this input is then sent to
+a convolutional layer here which has these masks that are slided over these input pixels
+and this creates an output here in the activation map. So the kernel or the filter mask is connected
+here to the activation map which produces an activation at this point when the filter is
+slided at this particular position. You can have a lot of weights here that is connected to
+these different neurons and each of these weights are learned by backpropagation. So there's one
+weight for every pixel in this mask when it is slided over this particular position.
+We will talk more about how these are combined exactly in this operation of a convolution.
+So after the convolution you can have a non-linearity such as an RALU and sometimes
+you can also have these pooling layers. So pooling layers do what we called as down sampling to get
+more manageable representations and this down sample volume is again input to the next block
+and so on. So you often have these stacks of blocks of convolution RALU pooling and in the end
+in order to perform classification we have these fully connected layers. So this gives us the
+classification output here and in this case we want to classify this input image as a tiger or a lion.
+Now representing these layers as blocks we have an input volume which can be an image or it can
+also be an activation map from a previous layer. So this input first goes into a convolutional layer
+followed by a non-linearity such as an RALU. You can then have pooling layers depending on the task
+that you're performing but you don't always need to have them. So in many networks you only have
+them at certain intermediate stages for down sampling and in the so-called fully convolutional
+networks you don't use them at all. So these fully convolutional neural networks are often
+used for tasks such as semantic segmentation depth estimation and so on and we will learn
+more about them in the following lectures. CNNs are well suited to learn from structured input data
+especially from grid structures such as images but they're also often very successful in
+audio processing. In time series you can have convolutions across time and in the image domain
+you have these 2D filters that you slide over the input image as we saw in the previous slide.
+So you can also have 3D convolutions for certain tasks such as learning from videos or in medical
+applications to learn from multi-dimensional fMRI images and these networks are tremendously
+successful. So they have revolutionized fields such as computer vision where in most tasks these
+networks are currently the state of the art today. So you can even say that for most applications
+that involve learning from images or even audio data these networks are quite standard to use.
+Although I should say that in some applications RNNs or recurrent neural networks perform a bit
+better. So we will learn about recurrent neural networks in the next week.
+So since CNNs are so important let's take a look at some applications where they are used. So the
+most fundamental recognition task is image classification where you train an image on
+large amounts of labeled data. Here you train the network to classify what object is present
+in the image. On the left you see examples from the CIFAR-10 dataset which consists of object
+classes such as aeroplanes, automobiles, birdcats and so on. And on the right you see some examples
+from the popular ImageNet dataset as well as some predictions from AlexNet which was the first
+CNN-based approach that won the ImageNet or the ILSVRC challenge.
+So we will learn more about the architecture of AlexNet in the upcoming lectures but here you
+can see some example classifications from AlexNet. This was from 2010 and you can see that most of
+these predictions are quite accurate like the first image it classifies as a mite,
+the second image it even classifies it exactly as a container ship. We can see some slight
+misclassifications in the bottom here. Here you can see that there is a dalmatian as well as some
+cherries but the correct answer is supposed to be cherry but this is kind of ambiguous here because
+there's also a dalmatian and the network predicts this as a dalmatian.
+All right so here we see some more complex computer vision tasks such as object detection
+and semantic segmentation. On the left you can see object detection and on the right you can see
+semantic segmentation and for detection you train these networks to localize an object in the image
+by regressing these bounding box coordinates as well as classifying what type of object is
+present inside this bounding box. So there's been a significant progress in detection networks
+and now these networks also perform really well in very challenging situations
+such as heavy occlusions where only parts of the entire object is visible in the image.
+So on the left you can see some object detection results using the faster rcnn architecture
+and this is on the pascal voc 2007 test set. Here the network localizes objects by regressing
+the bounding box coordinates and it also classifies the objects inside them as either a horse here or
+a cat or dog a bus and so on. Now we can go to even more complex tasks such as
+semantic segmentation which you see here on the right. Semantic segmentation is a much richer task
+so here we not only localize objects by just regressing bounding boxes but here what we want
+to do is we want the network to classify each pixel as belonging to a specific semantic class
+so we also want to get this pixel level information here. This is called a fine grain classification
+task or a dense prediction problem. So we get a pixel-wise dense prediction and the network has
+to identify here also the precise boundaries of these objects which mean where the classes change
+to another class type. For example here these colors indicate that this is a person and this
+is a horse here and we want to exactly identify with a lot of accuracy where this change in
+boundaries takes place. So this is really important in applications such as robotics
+and autonomous driving where the self-driving car needs to know which part of the image is the road
+or the person or which is the sidewalk and so on. So there's also a lot of interest in automotive
+companies in these technologies nowadays and this is also one of the main driving factors in this
+field. So we have other more complex tasks. Here we see some example for a task that is called
+panoptic segmentation. So panoptic segmentation takes this one step further. So we saw semantic
+segmentation in the previous slide where we want to do this pixel-wise prediction of a pixel-wise
+classification task. Here in addition to the pixel-wise classification we want to combine this
+with detection. We also want to identify if one instance of an object is different from another
+instance meaning if one instance of a car is different from another car and we combine this
+task which is called instant segmentation with semantic segmentation to give us a more richer
+task which is called panoptic segmentation and this is some work here from Freiburg from my lab.
+Okay so there are various tasks that are dominated by convolutional neural network approaches.
+Here are some examples from autonomous driving again. So on the left we see 3D object detection
+using RGBD data. So here we're not only dealing with images but we're also using depth data and
+you want to regress these 3D bounding box coordinates. Not only the 2D bounding boxes
+as we saw in the previous slides. So then we can also do another dense prediction task that is called
+depth estimation. Here we want to do some here we're showing some very recent results of
+self-supervised depth estimation. You'll also learn about self-supervision in the subsequent lectures
+but here what we are doing is estimating depth for each pixel in this image and on the right we
+see a motion prediction task. So this is also some results where we do multitask learning. So in
+addition to object detection we also want to predict where these objects are going to move
+in the future and in all of these autonomous driving tasks CNNs are pretty much the standard today.
+Another really interesting problem beyond just recognition is image captioning. This really
+surprised people when it came out initially. So here we use a CNN to extract features from images
+and these features are then fed into a recurrent neural network that learns to describe what you
+see in these images in the textual form. So you would train these networks with several examples
+of images and the correct captions as you see here below the images as labels and you will train
+these networks to predict these captions. So on the left we see some very good examples without
+any errors. For example here you see predictions from different types of networks such as only CNNs
+or CNNs with LSTMs and the ground truth and here for example the ground truth says two bears touching
+noses standing on a rock and our CNN network predicts two bears are walking on a rock in the
+zoo or here if we add an LSTM to it we get a bear is standing on a rock in a zoo and as you can see
+these predictions are very descriptive about what's going on in this image. So here we see
+in this image. So in the next column here you basically see some older results. So on the right
+we see some small errors basically. So in the first image it says here that two dogs are playing on
+the grass where we see that we have three dogs and on the bottom it says that two hockey players
+are fighting over a puck but this other person is actually far behind and far behind and only
+this person is the end of front. So these are very minor errors and here on the left are more recent
+results using CNNs and LSTMs and these results you see in fact are from 2018 and actually this is
+quite a long ago in the deep learning world. So now these networks have significantly advanced.
+What really is exciting is that these people have also now developed solutions to the inverse problem.
+So this means that you can input captions such as these captions to the input to the network
+and the network now learns to generate images as close as possible to these
+textual descriptions of captions that you input and this is often done with networks that are
+called Generative Adversarial Networks or GANs and GANs have been really successful in this inverse task.
+So another example that we have here is skeletal pose estimation. This is not only an important
+problem in computer vision but also in robotics as well. So from just 2D images of humans here we
+want the network to extract the 3D pose of the human. So this is also what the Kinect camera does
+but Kinect actually uses an active infrared sensor in addition to a color camera and I think most of
+you might already heard of the Kinect sensor because it comes with the xbox and it enables you
+to control a game by estimating the pose of your shoulder, elbows, different joints and so on.
+So this is an important example for example in imitation learning in robotics where you want to
+teach your robot new skills and here you want to understand where the arms and legs of the human
+are and what trajectories these are following to then use these to teach the robot what actions to
+perform. CNNs have also been used for weather forecasting. Here we see an example of CNN based
+forecasting of thunderstorm on the left and heavy rains on the right and we see the CNN
+predictions in blue and the real observations are shown by these black dots that you see here.
+Whereas the red lines depict the forecast by expert meteorologists.
+For the next one here is an application of reinforcement learning. So these are examples
+from Google DeepMind where they train CNNs that extract features that are used to estimate a Q
+function. So for those of you who are also taking the reinforcement learning lecture this might be
+more familiar to you. To estimate the state action values in a reinforcement learning task
+they use them to play an Atari Go chess and Shogi games. So they train this on 49 different games
+in the initial paper and these games have been able to reach superhuman performances in some
+cases. So the algorithm only sees the pixels of the image as input and receives the scores
+as feedback but so it doesn't know what the actual rules of the games are and here the algorithm had
+to figure out the policy for which it can have good ways to control the joystick for example
+in order to get the highest score in this game.
+So there's also a lot of research on training robots with reinforcement learning and imitation
+learning here in Freiburg. So this is some example research from my lab where we train a robot to
+perform various tasks such as opening a microwave door or plugging these chargers on the wall
+sockets or opening pans and so on. And here we do this by demonstrating to the robot how the task
+should be done and these demonstrations are done by humans. Now the interesting aspect is that
+we incorporate human feedback while learning. So here the human can give two types of feedback
+to the reinforcement learning or the imitation learning algorithm and this can be a corrective
+feedback or an evaluative feedback. So here the human can give corrective feedback by manually
+correcting the trajectories using the keyboard keys or a joystick or it can also give evaluative
+feedback but just saying what the robot is doing is right or wrong and we show that by using this
+feedback we can train a robot to perform tasks from scratch in the real world within about
+one hour whereas typical reinforcement learning methods takes hundreds of hours.
+So we also have a lot of research on CNNs here in Freiburg. Here you see work from Professor Thomas
+Brooks's lab. So they did this really cool work on estimating optical flow where you input
+two images that are captured consecutively and you want to estimate the motion of the
+pixels between the two frames here. So you estimate the direction that the pixels move
+between these two frames as well as the magnitude of the movement and this is very important to
+estimate velocities of objects in the context of robotics autonomous driving and so on and what you
+see here is also a fully convolutional neural network. As I mentioned before that these FCNs
+or fully convolutional neural networks have no pooling layers so we do this down sampling of
+the feature maps that become smaller and smaller using strides and we will learn about this in the
+upcoming slides and after we get to these smaller and smaller down sampling stage we then
+up sample these feature maps back to the input resolution using up sampling layers and we will
+also learn about up sampling layers in the subsequent slides in the miscellaneous convolutions part.
+So optical flow is a classical computer vision problem. So before CNNs this was done using
+various traditional methods that you might also have learned if you're taking the computer vision
+lecture here and but these traditional methods were nearly impossible to do this
+in real time versus the CNN based approaches perform faster than real time nowadays.
+All right so that brings us to the end of this video and I have one question for you.
+So are CNNs only effective for learning from images or can they also learn directly from
+other modalities for example raw sound waveforms that do not have this natural
+spatial structure that we see in images. Thank you and I will see you in the next video.
+In this video, we are going to learn about different miscellaneous convolutions.
+You might have already heard about some of these in the previous lectures such as dilated
+convolutions, separable convolutions and so on.
+Now let's see how they actually work.
+Miscellaneous Convolutions
+Okay, first step is 3D convolutions.
+In the previous videos, even though we were performing convolutions on a 3D volume, we
+still called it 2D convolutions.
+So if you remember, the filter depth or the kernel depth is always the same as the input
+depth.
+And because the filter is slided only in two directions, we call it 2D convolutions and
+the output of such an operation is always a one channel activation map.
+So when we do this with k number of kernels, we get k number of activation maps.
+Now 3D convolutions can be thought of as a generalization of 2D convolutions.
+So one of the principles of 3D convolutions is that the filter depth should always be
+smaller than the input layer depth, as opposed to both being the same size in regular convolutions
+as we saw before.
+So as a result, in 3D convolutions, the filter can slide in all the three directions.
+So it can basically slide along the length, the width, and also the depth of the volume.
+So at each point, the dot product is computed and this yields one activation map as we see
+here.
+Now the filter slides through the 3D space and the output activations can once again
+be arranged in a 3D space as we see here.
+So similar to 2D convolutions that encode the spatial relationships of objects in the
+2D domain, 3D convolutions encode the spatial relationships of objects in the 3D space.
+So these learned 3D representations are important for various applications such as learning
+from video data, where you often have multiple stacks of images one after each other.
+And in the case where you not only want to learn across images spatially, but you also
+want to learn across time because videos are basically images across time.
+So in this case, the consecutive images in the time stacked as the input is stacked as
+an input and 3D convolutions helps us to learn also across this temporal dimension.
+So another application of 3D convolutions is 3D segmentation in biomedical applications
+such as CT scans or MRI data, for example.
+And this is often done to segment objects such as blood vessels in these multidimensional
+data.
+All right, so now let's look at this interesting operation of one by one convolution.
+So you might think now that why would this be helpful, right?
+So don't we just multiply a one by one kernel to every element in the input?
+So the answer is yes and no.
+So this means that the operation is simple for layers with only one channel input because
+we take the dot product of one weight in the kernel with every element in the input.
+However, things become more interesting when we have input volumes that has multiple channels.
+And as you see in the slide, let's assume that you have an input volume of H times W
+times D and one times one times the kernel here.
+So remember that the kernel has to be always the same as the input depth in regular convolutions
+except in 3D convolutions where they are always smaller.
+So then the output that we get from applying this one times one times D filter is the H
+times W that we get as the output, H times W times one basically.
+And if we apply K number of such filters, then we can get K number of such kernels or
+the output activations.
+So together we get a volume of dimensions H times W times N in total if N is the number
+of filters.
+So initially the one by one convolution was introduced in the network in network paper
+and then it was highly used in the Google Inception paper.
+Now let's look at some of the advantages of one by one convolutions.
+So primarily after applying the one by one convolution, we significantly reduce the dimensions
+of the depth data.
+So here we can see that the input dimensions have a dimension of D and after applying the
+one by one convolution, we only get an output of one channel here.
+And if we had 80 such channels in the input volume by applying a one by one convolution,
+we can embed all these features into a single channel.
+And this can also be thought of as a form of feature pooling.
+So this third advantage comes if we add a nonlinear activation such as an RELU right
+after the one by one convolution here.
+And this enables the network to learn more complex functions.
+All right now for some applications, we want to do the transformation going in the opposite
+direction of a normal convolution.
+So what that means is that in other words, we want to perform up sampling.
+So this is often done in architectures that are used for dense prediction tasks such as
+semantic segmentation, depth estimation and even in auto encoders.
+Now if you think about this, you might ask, can't we just do up sampling by let's say
+interpolation schemes?
+So the answer is yes, you can.
+But in most cases, we want the CNN itself to learn the proper transformation automatically.
+And for that, we want to use transpose convolutions.
+So in the earlier architectures that perform semantic segmentation, it was quite common
+to use just standard interpolation schemes such as bilinear interpolation.
+While in the later papers, they started to show that using this transpose convolution
+gives you a substantial increase in performance than just naively applying interpolation schemes.
+So another thing to note is that don't call these transpose convolutions as deconvolutions
+because primarily this is not the same as applying deconvolutions that is defined in
+the signal processing or the image processing domain.
+Okay, so you can always implement the transpose convolution using a regular convolution.
+For example, if we apply a transpose convolution with a kernel of 3 by 3 to a 2 by 2 input
+that we see here and we apply padding on the borders of 2, what we get is the up sample
+of size 4 by 4.
+So as you see that the first you would slide the filter here in this direction, then you
+would move the filter by one and so on and so forth.
+And finally, you will get an up sample resolution of 4 by 4.
+So what's interesting now is that you can use the same 3 by 3 kernel over a 2 by 2 input
+padded with zeros of 2 by 2 all around.
+And if you insert zeros between these 2 by 2.
+So what I mean is that you have one here, another here, another here, another here.
+So imagine you have zeros that are in between and again you have a padding of 2 around it.
+This then gives you an output of 5 by 5.
+So you can get varying up sampling rates by just varying the padding in the convolution
+here.
+Okay, so next up, dilated convolutions.
+So dilated convolutions was first introduced comparatively recently only in 2015.
+So it was mainly introduced for the task of semantic segmentation.
+But I should say that since then it has been almost standard now to use them for any dense
+prediction task.
+So intuitively dilated convolutions inflate the kernel by introducing spaces between the
+kernel elements.
+And there are additional parameters that is called the dilation rate, which we denote
+as k.
+So if we have dilation rate of k then we introduce k minus 1 spaces in between the kernels.
+In this image on the right we see different receptive fields here.
+So here you see the first one with k is equal to 1 that becomes standard convolutions as
+case k minus 1 which gives you 0 which is basically 1 minus 1 that's equal to 0.
+So that's the standard convolution.
+So if we don't have any spaces between the kernels, so that's what you see here.
+So these red dots are the sampling locations of the kernel.
+So what we see here is a visualization of the receptive field.
+So here you can see the receptive field is the standard convolution when we have k is
+equal to 1.
+And when we have k is equal to 2 here, so these red dots indicate from where the pixels
+are sampled from and the area that you see here in this blue outside is the receptive
+field.
+So when we have k is equal to 2 we get a receptive field of size 7 times 7 as we see here.
+And when we go for k is equal to 4 we have a receptive field of size 15 times 15.
+That's the blue area as you see here.
+So we have these three spaces in between and you can see that if you keep doing this the
+receptive field becomes much larger and larger.
+So as you increase k we get a larger and larger receptive field but using the same kernel
+size of 3.
+So that's the important thing to remember.
+So we use multiple dilated convolutions that are stacked together we can often get even
+larger receptive fields and also much denser sampling of the input as well.
+So that's what we see here.
+So we see as we do the 3 by 3 so in these certain locations as we can see here by these
+darker areas we get much denser sampling of the input.
+And this also gives us better performance overall.
+Okay so the important thing to note is that this does not add any additional cost.
+So when we use multiple dilated convolutions that are stacked together we can often get
+larger fields without any cost.
+And in general dilated convolutions enables us to capture much larger context while just
+having a small kernel size.
+And by using multiple dilated convolutions one after each other with increasing dilation
+rates we can systematically aggregate multi-scale information in the network in an efficient
+manner.
+Next, let's look at group convolutions.
+So this was first introduced in the AlexNet paper in 2012 we briefly discussed about this
+but let's see how this actually works.
+So the main reason for introducing this group convolution was to enable the AlexNet network
+to train on two GPUs with limited memory.
+So at that point of time in 2012 I think the maximum memory of a GPU that you could get
+was 1.5 gigabytes.
+And in order to train this network in 2012 in the previous lecture video where I showed
+you AlexNet diagram where we saw these two network streams.
+And these are not actually two streams but rather they are two convolutional parts as
+Alex calls it.
+And this basically does model parallelization across two GPUs and this is just because we
+had only 1.5 gigabytes of memory before.
+And nowadays I think in 2021 the largest memory you can get in a single GPU is 80 gigabytes.
+So just imagine this 1.5 gigabytes in 2012 and today in 2021 it's 80 gigabytes.
+So the capacity we have now has approximately increased 53 times in these nine years.
+And if you think about this, this is just like completely incredible.
+Let's come back and see how does these group convolutions work.
+So in the figure on the left here you see an input layer let's say of size 7 by 7 by
+3.
+And let's say you have 128 filters here.
+Of size 3 by 3.
+So we get the output activation maps of size 5 by 5 times 128.
+So this is in standard convolutions.
+However, now in group convolutions the filters are separated into different groups and each
+group is responsible for a convolution with a certain depth.
+So let's see how that works with an example on the right here.
+And let's assume we have two filter groups.
+Here the number of groups is 2 and therefore in each filter group the depth of each filter
+is only half as that of the regular convolution.
+So if we have the input D in, then basically each of these would have D in by 2 and D in
+by 2 output filters.
+So here we see that the first group convolves with the first half and the second group convolves
+with the second half of the input here.
+And at the end what you want to do is that we just want to stack these of these individual
+operations together.
+So this first part will contribute here and the second part will just be stacked here.
+So in total we get the same D out number of channels.
+Alright, in the next two slides we're going to look at separable convolutions that were
+used in some very recent CNN architectures such as MobileNet and every other architecture
+that's efficient that has followed.
+So we can perform separable convolutions either spatially or depthwise.
+But in this slide let's first look at spatially separable convolutions.
+So as the name suggests, spatially separable convolutions operates on 2D spatial dimensions
+of the input.
+So the height and the width.
+So conceptually, spatially separable convolutions decompose the convolution into two separate
+operations.
+So the standard 3 by 3 convolution would directly convolve with the input, whereas in the case
+of spatially separable convolutions, the convolutions would first convolve with a 3 by 1 kernel
+here and then a 1 by 3 kernel here.
+This would require six parameters instead of the nine parameters while performing the
+same operation with the standard convolution.
+So another advantage here is that we need less matrix multiplications in spatially separable
+convolutions while we compare to standard convolutions.
+Okay, so let's look at this with an example.
+Let's take a 3 by 3 kernel here with stride as 1 and pad as 0 and we convolve this with
+a 5 by 5 input volume here.
+So this is a 3 by 3 kernel that we convolve with a 5 by 5 input volume here.
+That would require computing the dot product by placing these kernels at each of these
+green dot locations as you see here.
+So first you would place the kernel at this location here, so at this location, then you
+would move this kernel here and so on.
+And basically you would perform nine such element-wise operations.
+And in this case we would have 9 times 9 that is 81 multiplications, whereas on the
+other hand for spatially separable convolutions, we would first apply a 3 times 1 kernel here
+and once again by a 5 by 5 input image and then we get 5 times 3 that is 15 positions
+in total and which is once again indicated by these green dots that you see here.
+And in each of these positions we would perform three element-wise multiplications.
+So which gives us 15 times 3 that is 45 multiplications for this first part.
+We now have a 3 by 5 matrix here.
+So here it's 3 by 5 is the output.
+And now we would once again convolve this with a 1 by 3 kernel that you can see at the
+locations that are shown by the green dots once again.
+So this gives us a total of 9 times 3 that is 27 for this part of the multiplication.
+So overall that gives us 45 plus 27, let's see that gives us totally 72 here, 72 operations
+compared to 81 that we saw with standard convolutions.
+So as you can see this is much lesser than the 81 convolutions that we get using standard
+convolution approach.
+So one of the disadvantages however is that spatially separable convolutions is not always
+employable.
+This is because not all the kernels can be divided into smaller kernels.
+So if you replace all the standard convolutions also by spatially separable convolutions,
+we would end up limiting the network's capacity for learning.
+Therefore, this might lead to suboptimal results in comparison to just using standard convolutions
+in many cases.
+OK, now let's look at depth-wise separable convolutions.
+I think this is more common to use than spatially separable convolutions nowadays.
+And this is used a lot in architecture such as mobile net, exception, efficient nets
+and so on.
+So you would once again would decompose the depth-wise separable convolutions into two
+steps that is the depth-wise convolution and one by one convolution.
+So let's first revisit the standard convolution once again.
+So let's take 128 filters here, each having a spatial dimension of 3 by 3.
+And let's now convolve this with an input volume of 7 by 7 of 3 again.
+Again the depth has to be the same if you remember.
+Now if you do the same thing with a depth-wise separable convolution, we would first apply
+three kernels of 3 by 3 and 3 by 3 by 1 basically, so three of these individually.
+So that's what is indicated here.
+So we would apply three individual 3 by 3 by 1 kernels, each on the channels of the
+input separately.
+That's why we show here green is only applied to this first channel, this purple is only
+applied to the second channel and this yellow is only applied to this third channel that
+you see here.
+And on the other kernel back here, then we would first apply these three kernels of 3
+by 3 by 1 separately.
+And as I said importantly, each of these kernels only convolve with one channel of the input.
+So we then stack these activation maps together.
+Then we get a 5 by 5 by 3 output from this first operation.
+So we now reduce the spatial dimensions.
+But as you can see here, the depth is still the same here 3 as the input.
+So a goal now is to reduce the spatial dimensions.
+But as you can see, then we can apply a 1 by 1 convolutional here.
+Again, always the same depth as the input.
+So 1 by 1 by 3 here.
+So then we get an output of 5 by 5 by 1.
+Now if we apply 128 of these, then we can get an output of 5 by 5 by 128 as the final
+output of this operation.
+OK, so the biggest advantage of depthwise separable convolution is the reduction in
+the number of parameters.
+So in the standard convolution case, we have 128 times 3 times 3 times 5 times 5.
+Let's see 128 times 3 times 3 times 5 times 5.
+That is basically 86,400 multiplications.
+And if you do the same thing with now depthwise separable convolutions, you would see that
+we would get 10,275 multiplications.
+So this leads to a reduction of about 12% in the number of operations.
+So once again, we have a disadvantage of using these convolutions since the depth of the
+acceptable convolutions reduces the number of parameters in the convolution.
+So for a very small model, the model capacity might reduce significantly.
+Then this might lead to suboptimal results once again.
+However, if you use these depthwise separable convolutions properly, such as the exception
+or the mobile net architecture, then it can give you a lot of efficiency without damaging
+the performance noticeably.
+And as I said before, these depthwise separable convolutions are very common to use in almost
+every complex CNN architecture that you use nowadays for various perception problems or
+computer vision problems.
+All right, so that brings us to the end of this video.
+And I have two questions for you.
+What is a one by one convolution helpful for?
+And what are the advantages of dilated convolutions?
+Now I encourage you to pause this video and try to answer these questions.
+And I'll see you in the next video.
+Thank you.
+In this video, we're going to learn about another important operation in continents
+that we call as pooling. So let's dive right in.
+Pooling operations in convolutional neural networks.
+Pooling is a way to make your representations more smaller and manageable. So as you go deeper
+and deeper into a network, you have more smaller representations. In other words,
+pooling is an operation that enables you to down sample your feature maps. So in the example that
+you see here, you get an input volume of dimension 128 by 128 times 32. And after these pooling
+operations, you can get a size 64 times 64 times 32. So it operates on each of the depth slices of
+the input volume separately. So that's why the depth does not change when we apply pooling.
+So as we see here, the input has 32. That's why after the pooling, we still get 32 output filters
+here. However, the spatial dimensions of course get down sampled.
+Okay, so there are different types of pooling operations. The most common one
+I would say that we use is max pooling. However, you also have other pooling operations such as
+average pooling or stochastic pooling and so on. But the most common that we use is
+max pooling and maybe also average pooling. Okay, so the way that max pooling works is illustrated
+here in this slide. So max pooling is done by a filter of let's say of size two by two
+with a stride of two. So then this pooling operation does not have basically any weights
+that it learns. So it's basically a fixed operation in that sense. And what it does is that
+this two by two filter that we can apply. So it just selects the maximum activation
+and the maximum activation is just copied to the output here. So in this example here, the filter is
+first placed in this location in the blue area as you see here. Then we take the maximum value
+and we copy it. Then since we have a stride of two, we would move the filter here and we would
+take the maximum value and copy it. And we would do the same again and then we get the output
+of the pooling operation and so on. So something that I also wanted to mention is that you don't
+necessarily always need to use pooling for all the network architectures. So in some tasks you
+don't necessarily use them at all. As I briefly said before, especially in fully convolutional
+neural networks and in autoencoders where you want to keep the spatial correspondences of the
+features intact. So rather you still want to downsample the features and as we saw in the
+convolution video before, another way to downsample is also using the stride parameter in convolutions.
+So in fully convolutional networks, what you can do is you can still do the downsampling
+by setting a larger stride in the convolutions.
+Okay, as a summary of pooling once again, here we see that pooling operation accepts an input volume
+of W times H times D. And let's say that it has a filter of spatial extent F and a stride S.
+And you can use these equations here to compute the size of the output volume after the pooling
+operations. And as we know, there are no additional parameters as it computes a fixed function of the
+input. And also typically pooling rays do not use any zero padding.
+All right, so this brings us to some questions. So I have two questions for you. So how many
+learnable parameters does a pooling layer have? And what are two most commonly used pooling layers?
+So that also brings us to the end of this week's lecture.
+Thank you and I will see you in the next week when we learn about recurrent neural networks.
+In this video, we are finally going to learn about convolutional operations and the properties of the various parameters that are associated with them.
+So let's get started.
+Convolutions in Neural Networks
+So as I briefly described in the previous videos, convolutions are basically linear operations on two functions.
+And in our case, these are finite images that we are dealing with and finite filter masks.
+So everything is discrete in what we are talking about right now.
+So let's assume that the input to this convolution is an image and these are usually three dimensional volumes.
+So you have the width dimension here and you have the height dimension and then you have the depth dimension.
+So we are going to take this 32 x 32 x 3 input volume and we are going to convolve this with a 5 x 5 x 3 filter mask.
+And this filter mask is also called as a kernel and we can denote it by W.
+This means that you perform a dot product of weights that are in this kernel with the underlying pixels after you place this kernel at this spatial location, at the input location.
+And we are going to discuss how this exactly works into more detail in the following slides.
+What we have to do is to first put this filter mask at this location and you basically take the dot products of weights in this kernel
+that you see here with the values of the pixels that are below this in the input in all the channels that are just below the filter mask here.
+So a filter always extends to the entire depth of the input volume here.
+Then you perform this operation again by let's say that you first have the filter at this location here.
+Then you perform the convolution, then you slide the mask again, then you perform the convolution and so on and so forth.
+So what you eventually get is that we get 5 x 5 x 3.
+So we do a 75 dimensional dot product.
+That's what we will be doing here. We'll be doing a 75 dimensional dot product plus the bias terms here.
+That's what we denote here in this equation.
+So you have the weights transposed, the input plus the bias term here.
+OK, so once you do this dot product, you get an activation here in the activation map.
+So these are responses that you compute using the dot products and these are called activations.
+So basically you get an activation map which is combined of each of these activations.
+And the activation map here has many activations and it also goes on row after row in this activation map.
+So for each of these positions that you would have the kernel over, you would get one activation.
+Then you would slide the kernel over in the next location.
+Then you would get another activation and so on and so forth.
+So how do you decide by how much do you slide this filter?
+And this is controlled by a parameter that we will talk about in the next slide.
+But you can either have overlap between these filter locations or no overlap.
+But here you see there is no overlap.
+But you can also have an overlap between the locations where you move this filter.
+And this is controlled by the parameter that we called as a stride.
+And we will discuss this in the following slides.
+Here you have the definition of a convolutional operation.
+And in this slide, we will first contrast it with cross correlation,
+which is what is actually used in most deep learning libraries that you might use today.
+So a convolution is defined mathematically as a sum over all m and n in the input image,
+where you have the index i and j in your image.
+From that, you subtract the m and the end.
+And then the kernel mask k, you start from m and n here.
+And this is an asynchronous way of how you would go through the pixel image and the filter.
+So in this case, imagine you have an image like this.
+And then you have a kernel mask like this.
+So in this image, you would go backward like this.
+And in the kernel, you would go forward like this.
+Whereas in cross correlation, which is what is usually implemented in all the packages,
+it is just a synchronous way of doing that as through going through the image and in the kernel from the top.
+So for the network, it doesn't really matter because it will learn the weights that needs to bring down the loss either way.
+So whether you do it in an asynchronous way or a synchronous way, it's the same for the network.
+So it's just important for debugging for you to know whether you're implementing an extension which is synchronous or which is asynchronous.
+In the convolutions, the kernel is basically flipped or rotated 180 degrees relative to the input here.
+And as I said, for the learning algorithm, this basically doesn't really matter.
+But it's good for you to know because it's mathematically different.
+OK, so in this slide again, you see an example of how to use these filter masks and produce the output activations in the case of cross correlation.
+So in the first example, you take the kernel image and you put it over the image here.
+And you take the dot product from the kernel with the input.
+And this would be AW, BX, EY and FZ.
+That's what you get here.
+Then you would move the kernel to the next location here.
+And then you get BW, CX, FY, GZ.
+Then again, you hear you would move it to this location.
+Then you get CW, DX, GY and HC.
+That's what you see here.
+Then in the next row, you would move it in this location and again here and so on and so forth.
+And then you finally get these three outputs here.
+So basically, you would do the same thing and you put the filter mask at each of these locations and you would compute the dot product.
+So here in this slide, you have a link to a nice animation that you can take a look at.
+So it shows you how cross correlation basically works even with multiple channels and with padded borders.
+And we will talk a little bit about padded borders in the following slides.
+OK, so now we usually don't just use one convolution in the network.
+So you learn many filters that gives us many activation maps that you see here.
+And so you could have one set of weights corresponding to a kernel mask that would produce a response in the first activation map here.
+And then you have a different set of weights in the kernel that would give you a response in another activation map here.
+So both of these activation maps would look exactly at the same input patch,
+but they would be multiplied by the pixels from the input image with their own set of weights.
+And this would be adapted by the back propagation algorithm, of course.
+But you would also initialize them differently. So in a random way, for example.
+And because of that, the network would learn different filters.
+And these activation maps are then input to the next convolutional layer and so on.
+As I said before, all of them look at the same input patch by sliding over the input image.
+But all of them yield different outputs in their own activation maps that we get here.
+For example, let's assume we have an image of 32 times 32 and three channels here.
+So if we had five by five filters and six of them, so we get six separate activation maps here.
+And one thing to note here is that the dimensions of the activation maps are reduced.
+So here we have 28 by 28. We'll talk a little bit about that later on.
+So in each of the weights, you learn different feature detectors.
+So in the one set of weights in the first activation map, it might look at edges, let's say 45 degrees in orientation.
+Then in the second filter, in the second activation map, it might look at edges.
+Let's say, for example, 60 degrees orientation and so on and so forth.
+So whenever you have an edge in the image at a particular orientation,
+your filter would then have the highest activation similar to the experiments
+that we saw about the visual cortex of cats by Hubert and Weisel in the previous experiment.
+As we saw, you learn these different activation maps.
+Now, this entire volume of activation map is input to the next convolution.
+So as we saw in the previous examples, once again, we have an input volume of 32 by 32 times three,
+which is then convolved again with a five by five by three filter and six of these filters.
+As always, I said before, the depth of these filters should match the depth of the input volume.
+Then this yields us six feature maps, which are 28 by 28.
+We again convert these with five by five filters, five by five times six filters and 10 of these.
+And this gives us an output again of 24 by 24.
+And again, 10 of these to match.
+And we do this again.
+And we also have RLU layers in between.
+One of the things that you should note again is that we start by 32 by 32,
+and then we go on to 28 by 28.
+And then we further reduce the feature maps to 24 by 24.
+And we'll exactly see in the next slides why.
+All right.
+So as we said that the network learns these feature maps,
+and these are input to higher layers and so on.
+So if you look at these feature responses, as we see in the lower features,
+we notice features such as edges that are oriented differently.
+And this is very similar once again to the visual cortex of Kat's experiment,
+but it's very similar to the visual cortex of Kat's experiment.
+And this is very similar once again to the visual cortex of Kat's experiment
+by Hubert and Weisel.
+And in the mid layer, you have more complex features,
+which may be colored blocks, let's say corners, for example.
+And if we go to higher layers, features that they form a really complex representations,
+which are basically combinations of these mid and low level features.
+This is once again very similar to the Hubert and Weisel experiment.
+And this was never actually hand trained.
+So these features that you see here are learned by the networks themselves.
+So a very important effect of using these convolutional operations
+than rather fully connected networks or the multi-layer perceptrons
+that you learned earlier in the beginning is the huge reduction in weights
+because you only use the local connected filters by doing these convolutions.
+And we have a massive amount of saving in parameters.
+So if you take this example here, you have a 200 by 200 grayscale image.
+So if you have fully connected neural networks, about 400,000 hidden units,
+then approximately it would consume 16 times 10 to the power 9 parameters here.
+Whereas if you only have local connectivity and if you have the same number of 400,000 hidden units,
+let's say 10 by 10 fields, then you get only about 40 million parameters here.
+And this is a significant amount of reduction.
+And this is primarily caused by the regularization effect.
+So it uses the parameters at each of these locations when you slide the kernel over.
+And this is why we get a reduction in parameters when we use convolutions.
+Okay, backprop through convolutions.
+Let's assume we have an input vector x i and we have an output vector w i.
+And to produce the output, we compute a weighted sum of our window
+and we multiply them by the weights w j.
+So how can we backpropagate through this?
+So since this is a linear module, to backpropagate through a linear module,
+we can write this formula that we see here.
+So the gradient of some cost with respect to x j is equal to sum over k,
+which is the index running over the weights of the gradient of the same cost with respect to the output
+for j minus k.
+So a particular x here will send its output to y's that are towards the left of it
+because of the convolutional formula basically here.
+So you take the y's that are on the left of the x's
+and well above you compute the weighted sum of the gradients backwards
+and you get the gradients with respect to the input.
+And that's this formula that you see here.
+So we also need to backprop with respect to the weight w j.
+So we have one input x here and an output y and a weight that connects these two.
+So we have seen that for a linear module,
+we take the gradient with respect to the output multiplied by the input
+and that gives the gradient with respect to the weight.
+So that is the partial of the cost with respect to the partial of w i multiplied by x of i plus j.
+But the problem is that in convolutions, the weight w j is shared across all the dimensions in the convolution.
+So we have to sum up the gradients with respect to each of the individual instances of this weight w j to get the overall gradient.
+So that's this formula in the bottom that is shown here.
+So the gradient of some cost with respect to w j is equal to the sum of the locations in the vector
+of the gradient of this cost by partial of y i multiplied by x of i plus j.
+So is what the weight basically connects here.
+So you will learn more about this in the exercises.
+But basically all the deep learning libraries that you use actually automatically do this for you.
+OK, so let's look at how the convolutions will change the spatial dimensions.
+So we saw already before that as we implemented these convolutions from stage to stage,
+the actual dimensions of the output got smaller.
+Now we will see why that is the case.
+Let's assume we have a seven by seven input and a three by three filter.
+So if we slide this filter over the image and we compute the first output activation map,
+combining all these pixel values under this filter mask with basically the weights over the filter masks that we get here,
+then once again, we would slide this one pixel over.
+And as you see here, compute the feature responses at this location.
+So again, you would keep doing this.
+And in the end, because we moved five times, you get a five by five output here.
+And because we would also keep moving them like this basically again and again,
+then in the next row here, that's what gives us this five by five output.
+Now, if we change the parameter that controls by how much we slide this filter mask,
+this parameter is called as the strides.
+In this example that we saw before, we slide the feature mask after every pixel.
+And now if we slide it by two pixels, that is with a stride of two,
+and we do the same thing again, we move it by two,
+then we see that we get an output of three by three using a stride of two.
+So basically with a stride of two, we get an output of three by three.
+So a general formula for this is that if we have an input of size n by n
+and we have a filter of size f by f and the stride s,
+then the output size can be given by n minus f divided by stride plus one.
+As we saw in the first example, if we had a stride of one,
+so we then got an output of five by five,
+then we had a stride of two, so then we got an output of three by three.
+Now, what happens when you have a stride of three?
+So as you can see here, this really doesn't work out.
+We don't do convolutions like this because this is going to give us asymptomatic outputs.
+Okay, so in some cases, you don't want the dimension to be the same.
+Okay, so in some cases, you don't want the dimensions to change between these convolutional operations
+and you don't want to lose the resolution.
+So what you can do is that you can zero pad around the image as you see here.
+And here you see that the white parts of the original image
+and the gray parts are the zero pads that are filled with zeros.
+So we start again at the top left, including the zero padding borders around the image.
+And if we do that, we get a seven by seven output.
+So it's quite common to use in practice.
+And depending on the filter size, you will use different zero paddings.
+So if you have a filter size of three, then you would want to zero pad with one.
+And if you have a filter size of five, then you would want to zero pad with two.
+And if you have a filter size of seven, then you will want to zero pad with three and so on.
+So if you have no padding, then the kernel is required to be fully contained inside the image.
+Then we call this a valid convolution.
+And if you have padding and if you want to keep the size of the image constant
+throughout successful convolutions, then we call this as a same convolution.
+So here you see a summary of convolutional layer that you can read a little bit more in detail carefully.
+So if you have an input volume of W times H times D and you have parameters for the convolutions,
+which are basically K number of filters, filters having spatial extent F, a stride S,
+and the amount of zero padding as P.
+With this formula that is basically shown here, you can compute the output volume size of the convolution.
+And here you can also compute the number of parameters that your convolution is going to have.
+All right, so that brings us to the end of this video.
+I have two questions for you.
+Let's assume we have an input volume of 32 times 32 times three,
+and we have five by five filters of 10 of them with stride one and padding two.
+Now, what is the output volume size and how many parameters are there in this layer?
+With the formulas that we saw in the previous slide, you can compute these values.
+So I encourage you to pause this video now and to try to compute these values.
+We will continue in the next video. Thank you.
+In this video, we're going to look at how people actually came up with these operations in neural networks.
+So let's dive right in.
+Historical Context of Convolutional Neural Networks
+So this initially came out of research in neuroscience that was carried out in the 50s and the 60s.
+And these were from experiments by Hubel and Wiesel who won the Nobel Prize in 1981 later.
+So they looked at the visual cortex of cats and they recorded different cells.
+So they looked at how the neurons would respond when the researchers showed the cat stimuli in terms of different oriented light bars.
+So they showed them light bars on the screen which had certain angles.
+I think they had these vertical lines, they had the horizontal lines, they had lines at different angles.
+They also had these round shaped blobs and they also had blobs of different orientations as well.
+And they would vary these light bars or angles and the position of them on the screen.
+And they looked at when these neurons that they were recording would fire the most.
+So what they found was that there are these specialized neurons in the visual cortex that fire for certain orientations of these light bars.
+So there were a couple of conclusions that they were able to make after this experiment.
+So the first thing that they found is that there are topological mappings in the visual cortex,
+which means that the nearby cells in the visual cortex also represent nearby regions in the visual field.
+Secondly, they discovered that these neurons had these hierarchical organization.
+So looking at the different types of visual stimuli,
+they were able to find that the earliest layer of the retinal ganglion cells were responsible for circular regions of spots and oriented edges.
+Now, on top of that, they had these simple cells and these simple cells are responsible for oriented edges.
+Then going further, they discovered that there were these connections to more complex cells that were responsible, responsive to both light as well as movement.
+So you get this increasing level of complexity.
+For example, on top of this were these hyper complex cells and these hyper complex cells were over these complex cells.
+And now they were responsive to movement with a kind of an end point.
+So now you start to get the ideas of corners, blobs, and so on.
+So basically, overall, they had this hierarchical structure.
+So let's look at how this experiment worked in the following video.
+We'd shine lights all over the screen and nothing seemed to work.
+And rather by accident, one day we were shining small spots, either white spots or black spots onto the screen.
+And we found that the black dot seemed to be working in a way that at first we couldn't understand until we found that it was the process of slipping the piece of glass into the projector,
+which swept a line, a very faint, precise, narrow line across the retina.
+And every time we did that, we'd get a response.
+OK, so this is the visual cortex cell recordings from the classic experiment from Hubert and Weiser.
+So if you hear closely, you hear those crackling sounds, and that's when the neuron actually fires.
+Basically, what they're trying to do is that they're trying to characterize where the neuron is stimulated the most.
+When you hear the most crackling sound, that's when the neurons are stimulated the most.
+Now you have these inhibitory regions that they mark with these triangles.
+When they go over these, there's no firing.
+Also now when they change the orientation, there's no firing on the triangles.
+And it starts to fire more only in this orientation, the light bar.
+OK, so people were really intrigued by that, and they tried to capture this in computational models.
+So in 1980, the neocognitron was the first example of a neural network architecture model that had this idea of simple and complex cells that Hubert and Weiser had discovered.
+So in this case, Fukushima put this in alternating layers of simple and complex cells.
+And the complex cells perform something similar to pooling, and they had these invariants to minor modifications from the simple cells.
+So he also trained this architecture, but not using backpropagation, which we use today in CNNs, but rather with local learning rules that they try to be biologically plausible.
+But for engineering applications, people really couldn't get them to work quite well.
+Later on, a number of researchers, especially Yanli Kun, took this neocognitron architecture and introduced the backpropagation algorithm and gradient-based learning to train convolutional neural networks.
+And this worked really well on document recognition tasks.
+So this was in 1998, and even then it worked quite well.
+So the network was able to recognize digits of zip codes and was used pretty widely for zip code recognition in the United States Postal Service at that time.
+And some of you might have heard about this famous MNIST dataset that we even use today.
+So this actually comes from the research at that time.
+So the MNIST dataset is mainly meant to recognize digits from 0 to 9.
+And the network that you see in the bottom here is the LENET-5 architecture.
+So the LENET-5 architecture is the structure that we also discussed in the beginning of this lecture.
+So it has these convolutional filters with masks that slide over the input.
+Then you combine them with certain weights to then give you activations in these activation maps.
+So activation maps are also sometimes called feature maps.
+So here you have six feature maps in these first two convolutional layers.
+And subsequently, you can have a pooling layer that performs subsampling.
+And then you go on to fully connected layers.
+So this first fully connected layer has 120 units, followed by the second fully connected layer having 84 units.
+And finally, the last fully connected layer, which performs the classification, has 10 units.
+And this is because the 10 outputs correspond to 0 to 9 digits in the MNIST dataset.
+So this is the LENET-5 architecture.
+OK, so this is the famous LENET demo from Yan Li-Kun.
+Yan puts these handwritten digits.
+Here you can see the accurate classification.
+These are not handwritten at the moment.
+But now you see these are handwritten digits.
+So even for these really complex numbers that you see here, the CNN is able to give accurate classifications even at that time.
+All right, so beyond this, people weren't really able to scale it yet to more challenging and complex data.
+So digits, if you think of it, are still fairly simple and they have a limited set to recognize only numbers from 0 to 9.
+So it wasn't until 2012 that Alex Kaszewski gave the modern incarnation of convolutional neural networks.
+So we call this today as AlexNet.
+Some of you might have heard about this.
+So this network was very similar in structure to the CNN that Yan Li-Kun was developed,
+which means that it had these alternating convolutional and pooling layers.
+And in the end, it had these fully connected layers for classification.
+So this network was developed by Alex Kaszewski, and he scaled this network to be larger and deeper than neural networks that Yan Li-Kun was using.
+And primarily, they were able to take advantage of large amounts of data that is now available.
+So he trained these networks on the ImageNet data set, which has 1.2 million images.
+And this network was supposed to classify 1000 different classes.
+So that's why in the end we have these 1000 units in these fully connected layers.
+So another thing that's really fueled this advantage of CNNs is the parallel computing power in GPUs.
+So Alex trained this architecture distributedly on two different GPUs.
+That's why you sort of see these two streams, as you see here.
+And so these two streams indicate basically here that Alex uses a variation of convolutions that is called group convolutions.
+And we will go over group convolutions in the Miscellaneous Convolutions lecture slide that is upcoming.
+But basically, group convolutions enable you to train each stream on a different GPU.
+So since Alex used two different GPUs, that's why you see these depictions of two different streams here.
+And Alex won the ImageNet recognition challenge in 2012.
+And he got much better results than the others in the competition.
+And this really started the revolution in the rest of the computer vision tasks.
+All right. So here's some initial classification results from the 2012 ImageNet challenge.
+And these are results from AlexNet.
+As you see here in these examples, you see the top five predictions for each example.
+And we see in the first example, we see an image of a mite here.
+And you can see that the network accurately classifies it as a mite.
+And even the next top four results in the bottom are very close to it in shape of the object.
+For example, we get a black widow, a cockroach, a tick and a starfish.
+And these in structure are very similar to a mite.
+And you see more results on the right here.
+And this even works for quite dark images, as you see here.
+And the network very accurately classifies this as a motor scooter, even for images that are very dark.
+Subsequently, we can see another image here, as we previously saw here, is a misclassification example,
+where the network is supposed to predict cherry, but it predicts a dalmatian.
+But in this case, it is ambiguous because you also see a dalmatian dot in this.
+For some reason here, the network gets more response for a dalmatian than a cherry that it sees in this image.
+So with this, Alex was able to show the performance on ImageNet for image retrieval tasks as well.
+So what he did was that he took the feature maps from the last fully connected layer from his architecture.
+And then he found the images that are closest to the given image in the feature space.
+So you take the responses from AlexNet for a given input image, and then you find the image that is closest to this image.
+So what you see here is the input to this image input to the AlexNet was this image on the left here.
+So these images and the network was supposed to predict the image that is closest to this image.
+And you can see these images that are closest to this image on the left, on the right.
+And these are really, really close to these images.
+And this basically shows you that the network learned very accurate features to depict these objects that it was trying to classify.
+Alright, so this brings us to the end of this video.
+I have two questions for you.
+What was the first neural network to use convolutional layers?
+And what was the first 2D convolutional neural network that was trained using backpropagation?
+So I encourage you to pause this video now and try to answer these questions and we'll continue in the next video.
+Thank you.
+Now that we know how convolutional operations work, in this video, we're going to learn
+about the various advantages of convolutional operations.
+So let's dive right in.
+Advantages of convolutional operations.
+So we've already seen before that convolution gives us an advantage in terms of reducing
+the number of parameters and thereby regularizing a model.
+Through this parameter sharing that we get by having these local receptive fields, we
+can have drastically lowered the number of parameters than what we would have had with
+fully connected layers that would connect directly to each pixel in a given input image.
+And in general, we can say that convolutions leverage these three important concepts, namely
+Sparse interactions, parameter sharing, and equivariant representations.
+And let's look at each of these in more detail.
+First let's look at sparse interactions.
+So when we have a feed-forward neural network, then of course we represent a layer by some
+nodes with its own set of parameters by matrix multiplication here.
+And we have a separate parameter describing how a given input interacts with each output
+unit.
+And in ConvNet, you only have these local receptive fields.
+So you have the sparse interaction between each of the inputs with a given convolutional
+unit.
+And in this way to visualize, we can see what is shown here in this slide.
+So we have one input in this view for the top unit here.
+So we see the unit x3, and this x3 unit only interacts with s2, s3, and s4 here.
+So if you think of a fully connected form, then x3 here basically interacts with all
+s1, s2, s3, s4, and s5.
+So basically the top one is for a CNN, and the bottom one is for a feed-forward neural
+network here.
+So since we only have this filter window that is moving in this direction along the input
+stream, only these three units will process in a CNN.
+Here again, you have the CNN unit in the top and the feed-forward unit in the bottom.
+So let's just write this to avoid confusion.
+So in the CNN now shows you which of these activation layer units interact with how much
+of the input.
+So x is the input and s is the activation layer here.
+So we see that for activation s3, the receptive field is only x2, x3, and x4, whereas for
+a feed-forward neural network, we see that the receptive field is much larger.
+So all the inputs basically react with this one neuron s3 here.
+That's basically from x1 to x5 will contribute in the convolution to give the s3 unit here.
+Okay, so now as we stack these units with sparse interactions in convolutional layers,
+we can see that although they are restricted initially in the receptive fields, the size
+of the receptive fields grows as we go deeper and deeper into the layers of the convolutional
+neural network.
+So let's see that with this example.
+For this unit here, h2, it only interacts with x1, x2, and x3 here in the middle layer.
+So each of them, all these units in the middle layer only interact with three units in the
+input layer here.
+However, if you go into higher layers, for example, the g3 unit here, you see that it
+goes through all these units.
+This means that potentially all the units can collaborate for processing the g3 unit.
+So it encompasses all the units from x1 through x5, and that is what is visualized here.
+So there are also some forms of convolutions that we called as dilated convolutions that
+we will look at in the miscellaneous convolutions lecture later.
+These convolutions have skipping alternative units.
+So what this gives us is basically that we can have a large receptive field but not increasing
+the kernel size.
+So by skipping one unit and not having to interact with all the units, we can use the
+same kernel size of three, but we can have a larger receptive field.
+So we will look at more into detail in these dilated convolutions in the miscellaneous
+convolutions lecture that will follow.
+So as I said, we have these local receptive fields that we slide across the input to create
+the feature maps from the input to the hidden layers, and you use convolutions to implement
+this.
+So this substantially brings down the number of parameters that we previously saw.
+If you have m inputs and n outputs, then these matrix multiplications require m times m parameters,
+and these algorithms that we use in practice have O of m times n as the runtime.
+So this is in the case of a fully connected network, whereas in the case of convolutional
+neural network, we limit the number of connections in the output to k, where k is the receptive
+field, then the sparsely connected approach requires only k times n parameters, and this
+yields a runtime of O of k times n.
+And this is in the case of convolutional neural networks.
+So what we saw before is also closely related to parameter sharing.
+So not only do we restrict the number of inputs in the receptive field, we also want to reuse
+the weights for this receptive field for each particular region that we slide the kernel
+over during the convolutional operations.
+So in the traditional feed-forward neural network, we would use our weight matrices
+only once when we compute the output, whereas in Cognets, each member of the kernel will
+be used at every position in the input.
+Maybe this would be easier if we visualize this.
+So here in this slide on the top, you can see again for a CNN, and on the bottom, you
+can see for a feed-forward neural network.
+So the top layer here is the activation map that you can see, and x is the input layer
+that you can see here.
+So the dark arrows that come up to each of these calculations, it means that it's the
+same weight that is being used again and again.
+So it's the same weight for the input x1 to give activation s1.
+It's the same weight again for x2 to give activation s2 and so on.
+So this goes on until x5.
+Whereas if we see in a feed-forward neural network, only this particular weight contributes
+to s3.
+So s3 contributes to x3, whereas for all the others, they have their own weights.
+So these weights are not reused in the other scenarios in case of feed-forward neural networks.
+So as we saw, weights and biases are the same for all hidden neurons in the same layer.
+This does not affect the runtime for forward propagation.
+It's still O of k times n, but it does further significantly reduce the storage requirement
+of our model in terms of the number of parameters, and the convolutions also reduce the number
+of dense matrix multiplications, which in turn then reduces the memory requirements
+and the efficiency as well as in terms of the operations that we have to perform.
+Okay, so next is Equivariant Representations.
+Equivariant Representations is now a result of applying these convolutions.
+This means that it does not really matter where these features are located in the input
+image for a given filter in order to have the maximum output.
+So if your filter is specialized to find edges, let's say oriented at about 45 degrees,
+this could be in the top left corner of the image or the bottom right corner of the image.
+So it doesn't really matter.
+So as long as you slide this filter, it will have the same output value as it detects at
+a particular region in the image.
+So this means that as the input changes, the output also changes in the same way.
+So for a function f of x to be Equivariant to a function g, we can say that f of g of
+x should be equal to the function g applied to the function f of x.
+So this is what we mean mathematically by Equivariant Representations.
+Okay, let's look at this through another example again.
+So if we have a function i giving the brightness of an image at each pixel, then you have a
+function g mapping i to i prime where the mapping is given as the shift in one pixel
+in the x direction to the right.
+Then if you apply convolution to this, the result of the convolution should be the same
+as before, but also just shifted in the x direction by one pixel.
+And we can also use this to produce time dependent data, not only in images, but also while doing
+1D convolutions, for example.
+So if you apply 1D convolutions over time, we do the same thing by shifting the input
+either in one times the forward or the backward or even several time steps.
+And if we apply convolutions, then the output will also be shifted accordingly.
+And this is a very useful property to have in convolutions.
+Alright, so this brings us to the end of this video.
+I have one question for you.
+So at which stage of a CNN is the receptive field the largest?
+So is the receptive field the largest in the beginning, in the middle or in the end or
+as we go into deeper layers?
+So I encourage you to pause this video now and try to answer this question and we will
+continue in the next video.
+Thank you.

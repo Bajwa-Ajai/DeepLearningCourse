@@ -1,0 +1,665 @@
+In this video, we'll introduce multilayer perceptrons, or in short MLPs, our first type
+of nonlinear model.
+MLPs are similar to perceptrons, but they have hidden layers in order to learn nonlinear
+basis functions.
+Let's dive right in.
+Multilayer perceptrons.
+As their name suggests, multilayer perceptrons, abbreviated MLPs, are like perceptrons, but
+they have multiple layers.
+Perceptrons basically have an input layer and an output layer.
+And what multilayer perceptrons add to these are these hidden layers.
+These hidden layers can serve to learn nonlinear features, and they can learn them on successively
+more abstract levels of representations.
+Note that the multilayer perceptrons have the property that successive layers, such
+as the input layer and this first hidden layer here, are fully connected.
+So there's a connection from this neuron to each of these neurons, and that holds for
+all the neurons.
+The information flow here is from left to right, so it's forward, and that's why multilayer
+perceptrons are also called feed-forward, fully connected neural networks.
+Let's have another look at the computation flow in MLPs.
+The computation is performed layer by layer from the input to the output in a feed-forward
+fashion.
+So you take the inputs, multiply them by the first layer of weights to get the activations
+in the next layer, apply the activation function, and then iterate until you reach the output
+into a read-off, the probabilistic classification.
+It's feed-forward without any cycles.
+Now, after showing these visualizations, I'd like to have a look at the formulas behind
+them.
+The computation in the first hidden layer works as follows.
+For an input vector x, we compute the pre-activation z in the first layer as the weighted sum of
+the inputs plus a bias, and for each of these, we have this upper index 1, showing that this
+is happening for the first layer.
+And then these pre-activations are transformed through a differentiable nonlinear activation
+function g, which also has this upper index 1, denoting that this is the activation function
+for layer 1.
+This activation function results in an activation vector, h, that also has this upper index
+for the first hidden layer.
+And so in formulas, h is g of z, all of this, again, for the first hidden layer.
+The fact that the activation function has this upper index 1 also suggests that different
+layers can have different activation functions.
+And the units in this layer, with these activations h, these are the adaptable basis functions.
+So for different inputs, you get different activations here, and basically, this computation
+is where the adaptable basis are computed.
+Now, what happens in the second hidden layer and onwards?
+The inputs to this layer are now the outputs from the previous layer instead of the original
+inputs x, but that is really the only thing that changes in terms of the formulas.
+You simply replace the previous inputs x by the new inputs h from the previous layer.
+You still multiply a weight matrix to these inputs and add a bias to get the new preactivations,
+and you still pump these preactivations through a nonlinear activation function to compute
+the new activations h.
+And all of these are now upper indexed by 2 for the second layer.
+And this repeats for each layer, k, from each layer, k to k plus 1, all the way up to a
+final output layer, capital K.
+And then the network outputs the layer activations h at k.
+Putting this all together, here is, for example, the formula computed by a network with one
+hidden layer.
+This looks like a fairly complicated formula, but it's actually fairly easy to parse.
+Let's just look at where the input x is and then read it from the inside to the outside.
+So you're computing a weighted sum of these x's plus a bias.
+You apply this nonlinear activation function.
+You take the result of that, multiply that with this weight, add a bias, and put this
+into the next activation function.
+And off you go.
+So this way, you can actually very concisely write the computation that's performed by
+an MLP for prediction, with any number of hidden layers, just by combining these simple
+computational steps.
+This already brings us to the end of this video.
+And as always, I'd like to leave you with some questions to think about for yourself.
+Thank you, and I'll see you in the next video.
+In this video, we'll discuss the representational power of MLPs. In particular, we'll see that there's a huge difference in representational power when you go from zero hidden layers to one hidden layer.
+And we'll also see that greater depth can make a network exponentially more expressive with the same width. Let's dive right in.
+Representational power of MLPs.
+So in the video on the history of deep learning, we already alluded to the fact that perceptrons can only model linearly separable functions.
+This is because their decision boundary is a linear function, just like in logistic regression.
+And this leads to the fact that they cannot learn something like this XOR function here, which is not linearly separable.
+So you simply can't come up with a linear decision boundary that doesn't make any errors classifying these two classes.
+In contrast, if you add a single hidden layer, the theoretical representation capacity goes from only linear functions for a perceptron to any type of function for an MLP.
+In fact, the universal function approximation theorem by Sibenko from 1989 states that any Boolean function can be realized by an MLP with a single hidden layer.
+And also, any bounded continuous function can be approximated with arbitrary precision by an MLP with a single hidden layer.
+So this is very powerful, and I have a couple of notes on this here.
+The first one is the main idea of the proof.
+So basically, you can show that sums of arbitrarily many sigmoids can actually approximate any function.
+In general, any type of squashing nonlinearity will suffice for the proof, and the technique of the proof is actually somewhat similar to the Taylor expansion.
+Now, this might already make you somewhat suspicious about the claim that if you need to actually come up with all these different sigmoids that you add together in order to get a function,
+you might actually have to add up a lot of them in order to approximate a function to a reasonable degree.
+And that indeed is one of the potential downsides of the theorem, which is that it doesn't say how many units you actually need in this hidden layer.
+In fact, well, for any given precision that you want to achieve, you can find a number that is finite that is sufficient for that precision.
+But in general, if you want to have a single neural network with one hidden layer that ought to be able to represent anything, then it would have to have an infinite number of units.
+And the third note I want to make is that the theorem actually does not show that we can learn any function.
+It only shows that a multilayer perceptron exists that has a single layer that approximates a function,
+and it does not show that this MLP can actually be learned from data, that we have an optimizer that learns it, that we don't overfit, and so on.
+So it's purely a result on the representational capacity of the MLP.
+But having said that, it's still an extremely important result, and it gives some theoretical backing to the idea of actually using deep learning for all kinds of different problems out there.
+Now let's think a little bit about the power of depth.
+So if you have a single hidden layer, all the computation actually has to happen in parallel.
+We can't reuse any information from previous computations.
+So if you have a function, for example, like this one down here, you would actually like to reuse information,
+and basically learn something like in the first layer, you learn that there is this regular pattern,
+and in the second layer, say where in this phase you're currently in for your current input, something like that.
+And if you have compositional structure, if you have depth, then you can learn something like this.
+And in fact, you can reuse pieces of computation that you do early on in the network exponentially often in terms of the network depth.
+So you can think about this as follows. If you have n layers with two neurons each,
+then the number of connections through this network is actually O of 2 to the n,
+and that's why you can reuse your initial computations exponentially often in the number of layers, because there is an exponential number of paths through this network.
+And in fact, there is a theorem that states that depth increases the representational capacity exponentially, whereas width doesn't.
+And the theorem reads as follows.
+A neural network with n sub-zero inputs and l layers of n units each with value activations can represent functions that have this many linear regions.
+And so the important thing to note here is that this depth l is in the exponent, whereas the width n is only down here in the base.
+And so you can, with a neural network, represent functions like this one that have a lot of different linear, in this case constant, regions.
+And you could have an exponential number of regions in the depth, and you could still represent that with your network.
+So that's pretty powerful, and that's one of the reasons that deep learning is actually more powerful than shallow learning.
+All right, this brings us to the end of this video. And as always, I'd like to leave you with some questions to think about for yourself.
+So this is the last video for this week, and I'm looking forward to seeing you again next week. Thank you.
+In this video, we'll discuss some more details on the cross entropy laws that we use all
+the time in deep learning.
+In particular, we will relate it to the KL divergence between two distributions and to
+the maximum likelihood estimator.
+Let's dive right in.
+Cross entropy, KL divergence, and maximum likelihood.
+Let us start by recapping some concepts from information theory.
+First, let's have a look at the information entropy, which you've probably seen in a standard
+machine learning course before, for example, in the context of decision trees.
+So the entropy can be written like this, and it quantifies the uncertainty about a random
+variable.
+You may have seen this formula written in this way here for a random variable with k
+possible values, but this expectation up here is just the general form.
+So the entropy is the number of bits needed to code an event from a distribution p of
+x.
+For example, if you flip a coin and the coin is a fair coin, then the probability of coming
+up heads and tails is 0.5 each, and then there's actually one bit of information in the resulting
+event.
+If you, on the other hand, know that the coin always comes up tails, then you don't need
+any bits of information in order to encode that, but there's actually no information
+in the outcome, because you already know the outcome before you observe the event.
+All right, so that's information entropy.
+Now, the cross entropy is similar.
+It only differs in that there's another distribution q of x here instead of the p of x up there.
+We still take an expectation with respect to samples coming from this distribution p,
+but we quantify the log probability of this distribution q of x.
+Now, you can interpret this as the average number of bits needed to code an event drawn
+from p of x, but using a code that is optimized for the wrong distribution q of x, and the
+way in which we'll use this is that this q here will be the probability distribution
+that our model outputs, and the p is the distribution of the true data.
+If we try to get the q to resemble the p as much as possible, but it will typically not
+be perfect, and that's why the cross entropy will typically be larger than the information
+entropy.
+And I'd like to emphasize that this formula here, and also this formula here in the version
+with just a random variable with k possible outcomes, is just the general form of the
+cross entropy loss that we've already seen before.
+So the KL divergence is also related to both of these.
+It's a widely used way to assess the similarity of two distributions in machine learning,
+such as distributions p and q.
+It is the cross entropy between the two distributions minus the entropy of p, and it's actually
+zero if p and q are equal, but unfortunately it's not symmetric, so it matters that this
+here is p comes first and then q, because, well, the dKL of pq would be the information
+of the cross entropy of qp minus the information entropy of q, and that would in general be
+different than the term up here.
+And we'll see in a bit how they differ.
+All right, so that's the KL divergence, and next I would like to talk about maximum likelihood
+estimation, and how that relates to cross entropy and to the KL divergence.
+And maximum likelihood estimation is a really intuitive concept, so we just want to maximize
+the probability of some data under our model, and we would like to do that by estimating
+a model parameter theta.
+So in general, those model parameters for deep learning will be the weights of our neural
+networks.
+So let's consider a set of m examples drawn from this true but unknown data generating
+distribution p sub data of x.
+So we don't know this data generating distribution, and we'll have a model p sub model of x parameterized
+by this parameter theta, or the set of parameters theta, and that's a parametric family of distributions.
+And we want to set these parameter vector theta to make this distribution p model as
+similar to the p data as possible.
+The maximum likelihood estimator denoted theta sub mL is then simply the parameter vector
+that maximizes this probability of the true data x under the model p sub model.
+And the equation number I'm giving here is from this very nice book, Deep Learning, that
+we're using throughout much of the course by Iain Goodfellow, Yoshua Bengio, and Arne
+Cornwell.
+And as I mentioned before, this is a freely available book, and here's a URL for it.
+All right, so this is the maximum likelihood estimator.
+And now we'll relate this to the cross entropy loss and to the KL divergence.
+Particularly what we'll show is that the maximum likelihood estimator actually also minimizes
+the cross entropy and the KL divergence.
+So if we minimize cross entropy loss, then we maximize the likelihood of our data under
+our model, and that's precisely what we want.
+So we want to change the model by changing its parameters, here denoted as theta, in
+order to make this data as likely as possible.
+So then the equivalence proof between the maximum likelihood estimator and the minimizer
+of the cross entropy loss and the KL divergence goes as follows.
+First, we just spell out the definition of the maximum likelihood estimator.
+It's the maximizer of the data under the model.
+Then we realize that this data here is a set of data points, and this is the probability
+of that, so we just spell this out as the product of all the individual probabilities
+of the individual data points.
+Next, we go from taking a product over probabilities to a sum of log probabilities.
+So just taking the log is a strictly monotonic transformation and doesn't change the maximizer.
+Then we realize that these data points here, well, they actually come from this set here,
+and the set is defined by this data generating distribution, P sub hat.
+We don't know the true data generating distribution.
+We only know this empirical data generating distribution, and so we can write this individual
+samples from this set as just, well, the expectation over the data generating distribution here.
+Next, we just put a minus here and go to the argmin, and then lo and behold, this is the
+definition of our cross entropy.
+It's the expectation of the negative log likelihood of the data under the model, where the data
+comes from this empirical data generating distribution.
+All right, we don't stop there, but we can now also add this term, which is the log probability
+of the empirical data generating distribution, and this doesn't depend on the model parameters
+theta, so it doesn't change the minimizer at all.
+And then we have that this is actually equivalent to the KL divergence between this empirical
+data generating distribution and the model predictive distribution.
+So recall that we're trying to minimize this distance between these different distributions
+as measured by this KL divergence, and if we manage to exactly match the empirical data
+generating distribution, then this term would actually be exactly zero, because then the
+cross entropy would equal the entropy, and while the KL divergence is just defined to
+be the cross entropy minus the entropy, so if those two match, then it would be zero.
+All right, and now I would like to give you some more intuition about what this maximum
+likelihood estimator is and how it relates to the two different versions of KL divergence.
+I mentioned before that KL divergence is not symmetric, so you can have the KL divergence
+between P and Q and the KL divergence between Q and P, and those are different.
+And what the maximum likelihood estimator tries to do, it tries to change our model
+Q to make the observed data most likely under it, and that's achieved by this left version here.
+In this plot here, the blue line is the observed data, the P of X, and our model is this Q
+of X. In this case here, a Gaussian distribution, and we can change the mean and variance of
+this distribution in order to shift this around to make samples from the blue distribution
+most likely under it. So the maximum likelihood estimator actually tries to fit all the data.
+So fitting just one of the Gaussian bumps, as you would do over here, gives you really
+high likelihood for samples from this blue part of the distribution, of the true distribution,
+but would give very low probability to samples from this part of the true data. And that's
+why the maximum likelihood estimator does not choose this. So the left case in this
+figure is what the maximum likelihood estimator goes for, trying to make all the data likely
+under the model, and the right case, that would try to make samples from Q likely under P.
+And that's also a valid use case, but that's not what the maximum likelihood estimator
+does. All right, this brings us to the end of this video, and as always, I'd like to
+leave you with some questions to think about for yourself. Thank you, and I'll see you
+in the next video.
+In this video, we'll discuss various different activation functions used in deep learning,
+and also see which of them are typically used as output activation functions.
+Let's dive right in.
+Activation functions for deep learning.
+Let's get started by looking at some traditional activation functions.
+The first one, we already of course talked about, the standard logistic function, and
+we also used in logistic regression.
+As I mentioned, this is a squashing nonlinearity, taking the entire input range and mapping
+it to an output range from 0 to 1.
+A quite related activation function is the logistic hyperbolic tangent function, tan
+h.
+This is also a squashing nonlinearity, and it takes the entire input range and maps it
+to the output range, minus 1 to 1.
+This is not quite as useful for the output layer, if you want to, for example, map probabilities
+that should be between 0 and 1, but for an activation function for the hidden layers,
+it's actually quite useful, because it gives you activations between minus 1 and 1, symmetric
+around 0, which tends to work better than having all activations be positive.
+And that's what would happen if you used logistic activation functions in a hidden
+layer.
+Now another activation function that's actually really simple is the linear activation function,
+also known as the identity mapping.
+This is frequently used for regression in the output activation.
+It is not a squashing nonlinearity, so it takes the entire input range and maps it to
+the entire output range.
+And this is actually desirable for regression, because you typically don't want to constrain
+your output to lie within a certain range.
+Now a very popular activation function is the so-called rectified linear unit activation
+function, ReLU.
+So for inputs below 0, this is actually just exactly 0.
+And for inputs above 0, it's actually the linear activation function.
+So this is a piecewise linear function with two linear pieces.
+And you might actually worry that this is not differentiable.
+And that's true.
+At 0, technically, the derivative is not defined.
+Is it the one from the left function or from the right function?
+And it turns out that in practice, this doesn't actually matter.
+In your code, you simply say that, for example, inputs greater equals 0, you use the derivative
+of the right function.
+And inputs smaller 0, you use the derivative from the left function.
+So this piecewise differentiability, that's actually all that we need in order to compute
+gradients for stochastic gradient descent in practice.
+So this ReLU activation actually has some very convenient properties.
+For inputs larger than 0, the gradient is simply a constant 1.
+And that is helpful to avoid the phenomenon of exploding or vanishing gradients that we
+will see later on.
+So this makes the ReLU much more robust than, for example, the ton-h function.
+And in fact, the ReLU is the most widely used activation function in deep learning these
+days.
+One problem of the ReLU, however, is that of a dying ReLU.
+So for inputs smaller than 0, the ReLU unit is simply off.
+And because the gradient is also 0 in that range, there's also no more learning going
+on.
+One type of activation function that fixes that problem is the parametric ReLU, the PreLU.
+For positive inputs, this is exactly the same as a ReLU.
+But for negative inputs, it is not just 0.
+Rather, there is still some slope there.
+And in fact, the steepness of the slope, alpha, that's a learnable parameter of this activation
+function.
+Another type of activation function that fixes the dying ReLU problem is the so-called exponential
+linear unit, the LU.
+Again, for positive inputs, this is exactly like the ReLU or like the linear activation.
+But for negative inputs, this actually saturates to a value of minus alpha.
+So in this case here, minus 1, with alpha being 1.
+And the gradient here is actually never quite 0.
+So there is this saturation to minus alpha, but the gradient doesn't get exactly 0.
+So there is still learning going on.
+Another somewhat less well-known activation function is the Gaussian error linear unit,
+the ReLU.
+For large positive inputs, its slope is actually very close to 1, very similar to the ReLU,
+but not exactly.
+And for negative inputs, it actually converges to 0, again, very much like the ReLU, but
+not without a dip for inputs that are just smaller than 0 by a bit.
+So this non-monotonicity actually appears somewhat strange, but the original paper introducing
+the ReLU actually stated this to be an advantage.
+And it also stated it to be an advantage that there is curvature at every point, and the
+gradients are never quite exactly a constant.
+So there is still learning going on at each point in the input range.
+Now, an activation function that actually looks quite similar to this ReLU is the so-called
+swish activation function.
+This activation function was actually discovered by an automated search over different types
+of activation functions.
+Using similar techniques as we will learn about later on in the course in the lectures
+on hyperparameter optimization and neural architecture search.
+The swish activation function also has this same non-monotonicity, and it's not like the
+authors aimed for this to happen.
+This is simply what came out of their optimization process as the best activation function for
+their problems.
+And indeed, the swish activation function often leads to better results than the ReLU
+and is becoming very popular these days.
+So now that we've seen all kinds of different activation functions, let's talk about which
+activation function to use in the output layer.
+The choice for this typically depends on the task.
+For regression task, I already mentioned that you would typically have output neurons with
+a linear activation function.
+And for binary classification, what you would typically want is a logistic function in order
+to express your predictions as probabilities, just like in logistic regression.
+In some cases, you could also formulate binary classification as the negative class being
+minus one and the positive class being plus one.
+And in those cases, the ton-h activation can make a lot of sense in order to constrain
+the outputs to be somewhere between minus one and one.
+But typically, you use a logistic activation for binary classification.
+And then for multi-class classification, if you have k classes, what you typically do
+is you have k output neurons, and then you compute a softmax distribution over the different
+pre-activations of these k output neurons.
+So the probability of my prediction being that yk is one is just a softmax over the
+individual pre-activations.
+So that is, you can write that as e to the power of pre-activation at output neuron k
+divided by e to the pre-activation of all the different output activation.
+And so this was just the prediction of the output being the k-th class.
+So for the complete output layer, you can write this in a concise matrix vector notation
+like this.
+So there's also a natural pairing between the output activation function that you use
+and the loss function.
+And for binary classification, we already saw that the cross-entropy error is a very
+natural loss function for the binary classification with a logistic.
+And for a linear output, we typically use a squared error function like this.
+And for multi-class classification, one typically uses a generalization of the cross-entropy
+error.
+It looks like this.
+And so here, if we actually have k classes, then we write it as a sum.
+And if k was 2, then, well, we could plug this in here, and we would get a function
+that looks pretty much exactly like this one, except that, well, here, we then have predictions
+for the class 1 and for the class 2, whereas here, we only have predictions for the 1 class.
+And here, we just say 1 minus that prediction.
+But here, we would just have a prediction for 1 and for 2, and those would have to sum
+to 1.
+But that's really the only difference in these notations.
+OK, so this brings us to the end of this video.
+And as always, I'd like to leave you with some questions to think about for yourself.
+So thank you, and I'll see you in the next video.
+In this short video, we'll see the one-to-one correspondence of logistic regression and
+a very simple neural network that only has an input layer and an output layer, but no
+hidden layers, the so-called perceptron.
+Let's dive right in.
+Logistic regression as a neural network, the perceptron.
+In order to establish the correspondence between logistic regression on the one hand and the
+perceptron on the other hand, we will take the formula that defines logistic regression
+and divide this formula into its individual computational steps.
+And then we'll see how each of these individual steps is being mimicked by a very simple neural
+network, namely the perceptron.
+Now logistic regression takes an input x and computes a linear transformation of this in
+order to get this z.
+The next thing is that the z is being put through a logistic function in order to obtain
+the end result.
+So this h of z is exactly the same as the hw of x.
+Now let's have a look at the very simple neural network.
+Perceptron that consists of a single neuron and its inputs.
+We have an input layer and an output layer.
+The output layer has exactly one neuron, so it's really simple.
+The inputs x are multiplied with the weights w, and a bias is added to get this computation,
+which looks very similar to this computation up here, with the one difference that here
+we have a bias and here we have a weight w0, and this is just by convention.
+We could also have called this here this bias, we could have also called this w0.
+So this is exactly equivalent for the linear transformation.
+And then the second step is the nonlinear activation function.
+And if you choose here again the logistic function, then the step is also equivalent
+to up here.
+Now the training algorithm that was proposed for this perceptron back in the day when it
+was invented by Rosenblatt, this training algorithm does differ from the typical training
+algorithm we use in logistic regression, but the representation that's actually really
+one-to-one identical.
+All right, this already brings us to the end of this video, and as always I'd like to leave
+you with some questions to think about for yourself.
+Thank you, and I'll see you in the next video.
+In this video, we'll have a look at the matrix dimensions of the equations associated with MLPs.
+Getting these straight is crucial when you want to implement MLPs,
+so this is particularly relevant for your assignments.
+Let's dive right in.
+Matrix dimensions.
+So we'll start with the simplest case, where we have one neuron and one input vector that goes into the neuron.
+So notice that here, x is lowercase, meaning that it's just a single input vector and not a matrix.
+Later on, we'll have a batch of data points as an input, and then we'll have a matrix, and it's going to be capital X.
+So the input vector here contains several different scalars, k-scalars in general, here three.
+And for each of these inputs, we're going to have a weight that we multiply with it,
+and we also add a weight in order to get our pre-activation.
+So we can write that as this formula, and then the second computation that happens in the neuron is this application of the nonlinear activation function.
+Now, looking at the matrix dimensions, we have this vector of weights, so this here,
+times this vector of this input vector, plus the scalar bias.
+So in the notation that we use here, all our vectors are column vectors.
+So what that means is that the weight vector here is actually W transposed, and the input vector is just X.
+And then the scalar is, of course, just a non-bold-faced B, meaning it's just a scalar.
+So checking the matrix dimensions, here we have a one-by-one scalar.
+We have a one-by-three vector times a three-by-one vector.
+One-by-three, that gives a one-by-one matrix, which is a scalar, plus a scalar.
+So we're checking out, we have a one-by-one matrix.
+And of course, the activation function is applied to this one-by-one matrix, which is a scalar.
+So that remains a one-by-one.
+Now let's have a look at this slightly more interesting case, where we have two neurons and one input.
+And we'll still have, in each of the neurons, we'll have a scalar pre-activation and a scalar activation.
+And the same for this neuron here.
+The one thing that changes compared to the situation with just one neuron is that,
+well, we have a weight vector going into, well, being multiplied with the inputs to go to the first neuron.
+And we have a different weight vector being multiplied with the inputs to go to the second neuron.
+And then we can actually write these equations like this.
+This is exactly the same types of equations that we saw before for a single neuron.
+And we have the same equations now for the second neuron.
+And now that we have these two outputs, we can actually stack them together and write this as a matrix vector valued equation, as a single equation.
+So to do that, we'll have our output Z.
+Well, that's just going to be Z1 and Z2 stacked in a two-by-one matrix, a two-by-one vector.
+We have the W transposed.
+That's going to be the W1 transposed and the W2 transposed stacked on top of each other.
+And then we have the bias vector, which is going to be W1 and W2 stacked on top of each other.
+And then we just apply the activation function here to every element of Z in order to get the activations.
+And that's again stacked H1 on top of H2.
+So the visual illustration for this is as follows.
+We have the two-by-one output Z, as I mentioned before, is this two-by-three matrix, which is the first weight W1 transposed and the second weight W2 transposed.
+We multiply that with our three-by-one input vector, and then we add our two-by-one biases.
+So checking the matrix dimensions again, we have two-by-three multiplied by a three-by-one gives two-by-one,
+and we add a two-by-one bias, and that checks out with a two-by-one result.
+And then, of course, the activations are just the activation function applied to each of these elements of the pre-activation vector.
+All right, let's now move to the most complex case here, where we have multiple neurons and we have multiple inputs.
+Now X is uppercase, so we have not just one input, but we have multiple such inputs next to each other.
+And now we also have the case that these pre-activations and the activations are vector valued,
+because you have such an activation and a pre-activation for each of your inputs.
+Again, we can write these equations here for one neuron at a time.
+The only thing that changed here now is that, well, the Zs and the Hs are now bold-faced, so they have two elements in there,
+and the X is now this capital X, which is just this entire matrix.
+And again, we can write this as one equation.
+Now we have a capital Z, that's a matrix, that's namely stacking this Z1 on top of this Z2,
+and we have a capital Wt as before, that's stacking W1 transpose on top of W2 transpose,
+and we multiply that with the input matrix as before.
+And then again, the activations we get by just applying the activation function element-wise to every element in Z.
+Alright, looking at this visually again, now we have a 2 by 2 output,
+so that's stacking, sorry, not this, stacking Z1 on top of Z2,
+that we get by having these two weights, W1 transpose, W2 transpose, times the input vector 1 and the input vector 2,
+put next to each other in a matrix that is a 3 by 2 matrix.
+And in the end, we apply the activation functions.
+Now if you're really attentive, you might have seen that there is something fishy going on here.
+This here is a 2 by 2 matrix, that's a 2 by 3, and that's a 3 by 2, and 2 by 3 times a 3 by 2 gives a 2 by 2 matrix.
+But this here, that's only a 2 by 1 vector.
+And well, that's because typically there is one bias for each neuron,
+and you're going to have the same bias that you apply for every one of the inputs.
+But nobody tends to write down the biases as a matrix.
+So what's going on is the same as broadcasting in Python.
+So we interpret this as this input vector here being interpreted as a matrix.
+So this wouldn't work in linear algebra, and in order to make it work, this 2 by 1 vector is broadcasted into a matrix that's 2 by 2.
+And then the matrix dimensionalities work out and everything is fine.
+Now, so far, I talked about the notation that we use in the slides, which is also quite common in most papers and also, for example, in the deep learning textbook that we use a lot.
+But in deep learning frameworks like PyTorch and TensorFlow, data points are actually row vectors, not column vectors.
+And since we will try to follow that notation in our coding exercises, I do want to briefly tell you what changes in the notation in that case.
+Now, in PyTorch, the input matrix has n data points in the rows and d features in the columns.
+So each of the rows is an individual input, and the features are in the columns of x.
+A single linear layer then has a weight matrix W that is m by d, so the number of units times the number of features.
+And we have one bias for each of the units.
+That bias is then expanded using broadcasting to an n by m matrix by repeating it for every data point in the batch and then putting it all together in the formula for our output.
+We now have x W transposed, which has dimensionality n by m, and we add the broadcast bias of the same dimensionality.
+So when you look at things at the code level, please do keep those changes in the notation in mind.
+All right, that brings us to the end of this video.
+And as always, I'd like to leave you with some questions to think about for yourself.
+So thank you, and I'll see you in the next video.
+Hello, and welcome back to the deep learning course.
+This week, we'll talk about a simple type of neural networks, so-called multilayer perceptrons,
+or in short, MLPs.
+We'll see the close relationship between these MLPs and logistic regression, and in particular,
+that MLPs are an extension of logistic regression that uses nonlinear learned basis functions.
+We'll also look into the representational power of MLPs.
+In this first video of the week, we will recap logistic regression.
+We expect that you've seen this before in a standard machine learning class, but it's
+nevertheless useful to do this here quickly in order to remind ourselves and in order
+to establish some notation that we'll be using afterwards.
+We'll also have a look at the cross entropy loss that's used within logistic regression,
+and that is also the most common loss used in deep learning.
+Let's dive right in.
+Recap of logistic regression.
+The first thing to remember about logistic regression is that despite its name, it's
+not a regression method.
+It's a classification method, and the decision boundary is a linear function.
+So we'll have some class 0 here, and a class 1 here, and the decision boundary between
+the two is a linear function.
+This linear function can be described by a linear equation like this here.
+And this particular linear function here can be described by this weight vector.
+Now what logistic regression does to classify new data points x is to multiply them with
+this weight vector and to check if the result is greater or equal to 0.
+If yes, predict the point in class 1, and otherwise it predicts it in class 0.
+Also notice that we use this vector notation here, and in order to do that we have to actually
+use an x0 equals to 1 for bias.
+Here we only have x1 and x2, and in order to actually get this bias term, this w0 times
+an x0, and the x0 is set to 1.
+And that allows this nice vector-valued notation here.
+Now, let me also remark that even though in logistic regression the decision boundary
+is a linear function, this is only linear in the weights.
+It's not linear, not necessarily linear in x.
+So if you use basis function regression, you could just as well write Wt phi of x, so you
+could do Wt phi of x, where phi is some nonlinear function, and then logistic regression will
+give you a nonlinear function in x, but it's still going to be linear in the weights w.
+And this is precisely what we'll do in the last layer of our neural networks later on.
+We'll have a nonlinear function phi of x, namely the whole neural network that takes
+the input x and comes up with the inputs to the final layer.
+And in the last layer, we'll just have a logistic regression based on these inputs phi.
+Another thing to remember about logistic regression is that it yields a probabilistic estimate.
+So how likely it is actually that a data point x belongs to class 1, and how likely it is
+that it belongs to class 0.
+It does this by directly computing this probability as h sub wx equals, well, this linear function
+Wtx fed through a nonlinearity, and this nonlinearity is a logistic function g, where g of z is
+defined as 1 divided by 1 plus e to the minus z.
+And this logistic function is depicted here.
+So if you have a large negative input, this function becomes 0.
+And if you have a large positive input, then this function becomes 1.
+So this is a so-called squashing function.
+It takes an arbitrary range and squashes it to the interval 0 to 1.
+So notice that we are maximally uncertain about points on the decision boundary.
+We said the decision boundary is where Wtx is 0.
+So that would imply here that, well, Wtx is 0.
+So our logistic function is going to be 0.5, and we're maximally uncertain.
+Whereas, for example, if our Wtx is 5, we're already quite certain with a probabilistic
+estimate of 0.993, and that this is a positive class.
+The loss function typically being used in logistic regression is called cross-entropy
+loss.
+And we'll actually look at this in detail now, since this is the same loss function that
+we typically use in deep learning.
+And we'll actually derive this from first principles now for the case of logistic regression,
+but it's going to be the same for deep learning later on, because we're just going to have
+a logistic regression in the output layer of our neural network.
+So the way we're going to derive this is by looking at the class for a new data point
+x.
+And the true value of this class, little y, that is unknown.
+And so we therefore model it as a random variable.
+And since random variables are typically denoted as capital letters, we denote this here as
+capital Y.
+And this particular random variable, capital Y, has a so-called Bernoulli distribution.
+Because there's a domain for this true value of little y of 0 or 1, and the Bernoulli distribution
+is just the standard probability distribution over a Boolean domain, and it's parameterized
+by one parameter p that says how likely the outcome is to be true.
+And it is this parameter p that we predict with logistic regression.
+So the output of logistic regression is directly going to be this probability that is going
+to be the estimate of the model that this Bernoulli variable is 1, given our input x
+and our weight, w.
+Now notice that the actual true labels, little y, they're still discrete, either 0 or 1.
+So if we have a formula here for predicting y equal 1, then we know that the estimated
+probabilities for y equals 1 and y equals 0 have to add to 1.
+So we directly also have a formula for our prediction that y equals 0, namely it's just
+1 minus p model of y is 1, is just 1 minus our typical output of logistic regression.
+And with this, we can now write down the likelihood of the true data under our model's predictive
+distribution.
+So our model predicts class y equals 1 with this probability here, predicts class 0 with
+1 minus that probability.
+And so if the true class is actually 1, then our likelihood is going to be exactly this
+output of logistic regression.
+And if our true class is 0, then our likelihood is going to be 1 minus that output.
+And now that we have this formula for the likelihood of the true data under the model,
+we actually just want to maximize this by actually changing the w's.
+In machine learning, however, we don't typically maximize an objective function, but we rather
+minimize a loss function.
+And so that actually then gives rise to the cross entropy loss.
+It's really very much like this likelihood here.
+But instead of having just exactly this likelihood, we take the logarithm and put a minus in front.
+So we put the minus in front in order to minimize our loss function rather than maximize the
+probability.
+And we take the logarithm actually in order to avoid multiplying a lot of probabilities
+in machine learning with typically some log probabilities.
+So a typical loss function is actually the negative log likelihood of the true data
+under the model.
+And in this case here, well, that is actually just exactly minus the log of this here.
+So that is our cross entropy loss function.
+And we're going to use exactly the same cross entropy loss function in order to optimize
+our deep learning models.
+Here's a quick visualization of this cross entropy loss function.
+So up here, I just copied this equation from the previous slide, and there are two cases
+in this equation.
+The first case is where the true value of y is 1.
+And in that case, the loss function is minus log of hw of x.
+This is 0 if hw of x is 1, because then we have minus log of 1, which is 0.
+And it's good that the loss is 0 in that case, because then the model is correctly predicting
+the class to be 1 with high confidence.
+On the other hand, the loss is going to go towards infinity if hw of x is going towards
+0.
+And again, that is good, because in that case, the model is falsely predicting the class
+to be 0 with high probability.
+So if we're mispredicting with high confidence, that is penalized a lot.
+So likewise for this second case, where the true y is 0, our loss function is going to
+be basically the mirror image of what we just saw.
+So if hw of x is 0, then the loss is 0 in this case, because the true class is 0.
+And if the prediction is close to 1, then the cross entropy loss goes to infinity.
+So the takeaway message from this is that predicting the wrong class with very high
+confidence for a data point is penalized very heavily, much more heavily so than being
+uncertain about even two or three data points.
+So being uncertain would be here.
+That is actually not penalized all that much compared to being really certain about a point
+being 0.
+That is actually truly 1.
+Now I would also like to mention that cross entropy can be written in a different way
+than we have done so far, and is in fact often written differently in deep learning.
+So up here, we have the form that we've used so far.
+And we can now realize that the true label y is either 0 or 1 in order to rewrite this
+in a single line.
+And we can simply verify that this single line matches the formula up there by a case
+by case analysis.
+So let's say y equals 0.
+In that case, this first term here goes away, because it's 0 times another term.
+And 1 minus 0 becomes 1.
+All that remains is this term, which is actually identical to the term up there.
+And let's go to the second case.
+Let's say y equals 1.
+y equals 1, then we have this term here remains.
+And here we have 1 minus 1 is 0.
+So this whole term goes away.
+And we have exactly the same term remaining here as up there.
+So we've verified that the single line matches the case by case analysis up there.
+And this is, of course, very convenient.
+If we can write the cross entropy in a single line, we can write formulas much nicer, et cetera.
+And we can also use shorthand notation to say, well, this is the output of logistic
+regression.
+That's our probabilistic prediction.
+And we typically label this y hat.
+And then we can write the cross entropy in a very nice short form like this, with the
+predictions y hat and the true label y.
+And while it doesn't look like this anymore, but this is still the negative log likelihood
+of the true label under the model.
+So far in this video, we just looked at the cross entropy loss for a single data point.
+And I've copied the loss function from the previous slide over here.
+But of course, in practice, we need to compute the loss function for our entire training
+data set.
+And there's no magic there.
+We just sum over the individual negative log likelihoods.
+And now we have subindices y sub n and y hat sub n.
+And nothing else really changed.
+So we're summing up these losses here, because we're already working in the log likelihood
+space.
+So if we had likelihoods, then we would multiply them together.
+But log likelihoods, we add together.
+And so this overall loss, L of W, is simply a function of W. And actually, it happens
+to be a convex function for the case of logistic regression.
+And that's why this cross entropy loss is a very popular loss function in combination
+together with logistic regression.
+And we typically minimize this function by some iterative optimization algorithm, such
+as stochastic gradient descent.
+And in deep learning, we're going to have very similar functions, except that in that
+case, they're going to be non-convex.
+But we're still going to be using very similar methods, in particular, also variance of stochastic
+gradient descent.
+OK, that brings us to the end of this video.
+And as always, I'd like to leave you with some questions to think about for yourself.
+Oh, thank you, and I'll see you in the next video.

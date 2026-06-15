@@ -1,0 +1,1136 @@
+ In this video, we'll discuss adaptive gradient algorithms,
+ such as Adam.
+ Adaptive gradient algorithms are the go-to optimization method
+ for almost all of deep learning.
+ So it's crucial to get a good understanding
+ of what is behind them.
+ Let's dive right in.
+ Adaptive gradient algorithms.
+ In order to motivate adaptive gradient algorithms,
+ let's consider the following.
+ So we know that the learning rate
+ has to be adapted in order for SGD to converge.
+ And we also know that different dimensions
+ in the neural network actually require different learning
+ rates.
+ There are some dimensions that are really important.
+ And those tend to have really large gradients and others
+ that have smaller gradients.
+ And the learning rate between the two of these
+ should be different.
+ However, we can't actually introduce a hyperparameter
+ for every dimension that's the learning rate
+ for that particular dimension.
+ So we can't have a learning rate hyperparameter
+ for every parameter in the neural network
+ that we're optimizing.
+ That would be ludicrous.
+ If you have something like 30 million parameters,
+ then we would end up with 30 million hyperparameters
+ that we need to somehow optimize.
+ So rather, what we would like to do
+ is to adapt these learning rates based
+ on the history of the gradient.
+ And basically, you can actually see this
+ as a diagonal preconditioner matrix
+ that we'll use in order to assess how much each
+ of these gradients should be scaled by.
+ And this preconditioner is adaptive to the trajectory
+ and can be seen as very roughly approximating
+ the inverse of the Hessian.
+ So the first adaptive gradient algorithm
+ I'd like to talk about is AdaGrad.
+ For this, the update step looks as follows.
+ So the most important part is here,
+ we actually take the squared gradient.
+ And here and in the following slides,
+ all operations are element-wise.
+ So for each dimension, for each parameter,
+ we actually take the square of the current gradient
+ and add it to this vector r.
+ So there we accumulate the squared gradients
+ over all our steps, and this is not dampened or anything.
+ We just add to this.
+ So r only keeps growing because, well, the squared gradient
+ is never negative.
+ And then we take this r and divide the learning rate
+ by the square root of this r.
+ So what that does is when a dimension historically
+ has had large gradients, then we divide the learning rate alpha
+ by a large number.
+ And when a dimension has had very small
+ historic gradients, then we divide by a small value.
+ And so that means it puts the current size
+ of the gradient in relation to previous sizes
+ of that gradient.
+ And, well, if there is a parameter that always
+ has this really large gradient, then, well, the fact
+ that it has a large gradient right now
+ doesn't really mean so much.
+ And so we should sort of dampen that parameter,
+ well, dampen the updates of that parameter,
+ whereas a parameter that has had very small gradients
+ in the past and now has a large one, well, there we
+ should actually take a larger step.
+ In just one detail that I haven't mentioned so far,
+ this delta in the denominator here
+ is just a small constant to avoid division by 0.
+ So this is the whole AdaGrad algorithm.
+ Now, one potential problem of AdaGrad
+ is that, well, as I mentioned, this vector r here
+ only ever grows.
+ So the initial gradient, or the gradient in initial steps,
+ has very long-term influences and reduces the learning rate
+ for a given dimension for good.
+ So it's not possible at all anymore
+ to increase the learning rate for a particular dimension.
+ It will only ever decrease.
+ There are some desirable properties
+ in this for convex optimization.
+ But actually, empirically in deep learning,
+ AdaGrad sometimes has premature and excessive decreases
+ in the effective learning rate.
+ And it can't ever recover from having
+ reduced the learning rate for a particular dimension too much.
+ And so naturally, there has been a successor algorithm
+ that fixes this problem.
+ Namely, there has been this RMSprop algorithm
+ that is an improvement on AdaGrad that allows the algorithm
+ to forget its history.
+ And it does so by actually replacing
+ the sum of AdaGrad by an exponential moving
+ average of the squared gradient, very much
+ like we had an exponential moving average for momentum.
+ So the update step of RMSprop is very similar to that
+ of AdaGrad.
+ In fact, it only differs in this first line
+ in which the R is now being multiplied
+ by a new hyperparameter rho that's smaller than 1
+ in order to dampen this R in order to forget the history.
+ And the current squared gradient is
+ multiplied by 1 minus this rho.
+ And the rest of the algorithm is exactly the same.
+ So the motivation is also the same.
+ Dimensions with historically large gradients
+ now have a learning rate that is smaller.
+ And well, the one new hyperparameter rho
+ that is called the decay rate, this hyperparameter
+ controls how quickly we forget.
+ So if we set this to 0, then basically we
+ forget immediately.
+ And if we set it to 1, then we never forget.
+ And we're very similar to AdaGrad.
+ All right, so this is the RMSprop algorithm.
+ And this is actually already an effective and commonly used
+ optimizer in deep learning.
+ And for some problems, this is actually
+ the best available optimizer.
+ This algorithm can also be combined with momentum.
+ And in fact, that has been done in the Adam algorithm.
+ So the Adam algorithm also has this exponential moving average
+ of the squared gradient.
+ So this is exactly the same treatment as in RMSprop.
+ But Adam also constructs this exponential moving average
+ of the gradient, so not of the squared gradient,
+ but of the gradient, and stores that in S.
+ So this is something very similar to standard momentum.
+ So you multiply your previous velocity
+ by a hyperparameter smaller than 1.
+ And you add to that your current gradient times 1 minus
+ that hyperparameter.
+ So basically, this S is what we called our velocity before.
+ And this velocity is used down here.
+ Instead of the gradient, we now multiply the learning rate
+ divided by the square root of the historical squared gradient
+ by this momentum-like velocity, so
+ by the exponential moving average of the gradient,
+ something that's also just more stable of a gradient estimate.
+ And another thing that Adam added over previous algorithms
+ is this bias correction.
+ So what do we mean by the term bias here that
+ actually needs to be corrected?
+ This refers to the fact that these vectors, S and R,
+ are actually initialized to 0.
+ And they take quite a while until they actually
+ catch up to the true values of the average gradient
+ or the average of the squared gradient.
+ So to visualize this, if we have a simple case where
+ this gradient, G hat, actually remains
+ constant over series of steps, T, then we would like our S,
+ our S, the moving average of the gradient,
+ to catch up as quickly as possible to this G hat.
+ But that is not actually what happens in practice.
+ If we have a standard hyperparameter
+ setting of row 1 is 0.9, then at step 1,
+ we actually have S1 equals only 0.1 times
+ G hat, at step 2, the S2 is 0.19 times G hat, and so on.
+ So it slowly moves up and actually never perfectly
+ reaches G hat, but it converges to G hat.
+ Now, it takes quite some steps until it does so.
+ And this difference between S and the G hat,
+ that is what is referred here to as bias.
+ Now, that is what is being corrected by this S hat.
+ So by dividing S by 1 minus row 1 to the power of T,
+ we actually get that S hat 1 is exactly G hat,
+ and S hat 2 is also G hat, and so on.
+ So it moves this S directly up here,
+ and it just stays here exactly at G hat for the simple case
+ where G hat stays constant.
+ So this bias is perfectly corrected by this S hat.
+ All right, so this Adam algorithm,
+ just to tell you where the name comes from,
+ it's short for an adaptive estimate of the low order
+ moments.
+ So the low order moments here are the first and second
+ moment, namely the exponential moving average of the gradient
+ and of the squared gradient.
+ And well, Adam does adaptively estimate
+ these characteristics of our gradients
+ and uses them in order to come up with an adaptive learning
+ rate.
+ As I said, it's an extension of RMSProp with momentum
+ and also with this bias correction.
+ And Adam is actually the default optimizer
+ in very large parts of deep learning,
+ so it's very effective in many cases.
+ It also has some failure modes, but nevertheless, it's
+ the most frequently used one.
+ All right, so one thing I wanted to emphasize
+ is that despite the fact that these adaptive gradient
+ algorithms like Adam actually allow
+ you to have the learning rate controlled adaptively,
+ this does not mean that you don't actually
+ want to explore scheduling the base learning rate.
+ So they are relatively stable with respect
+ to the learning rate, a bit more stable than stochastic gradient
+ descent perhaps, but they still rely on an alpha.
+ So if you look into this algorithm,
+ there's still an alpha in here.
+ And if you choose this alpha too large,
+ then this algorithm will not work.
+ If you choose this alpha too small,
+ then this algorithm will not work.
+ And you actually can also decrease this alpha over time
+ in Adagrad, the effective learning rate
+ could only ever go down because the r vector there
+ would only grow over time.
+ But in Adam, that is not the case.
+ So the effective learning rate of Adam
+ doesn't actually go down without you doing something to it.
+ And if you want to get better performance,
+ then it is indeed a very good idea
+ to adaptively schedule that.
+ And that is something that is really very rarely done
+ in deep learning.
+ There's this misconception that, well,
+ adaptive learning rate algorithms just
+ take care of the learning rate, and you
+ don't need to do anything anymore to help them improve.
+ And that empirically is just not true,
+ as we showed actually just as a tangential finding
+ in this paper of ours that is a follow-up paper to the SGDR
+ paper in which we look at decoupling weight decay.
+ So more about that another time, but I briefly
+ want to tell you about this result
+ that we show in this particular paper, which actually looked
+ at the performance of Adam.
+ So without cosine annealing, but without any type of annealing,
+ just with a fixed base learning rate alpha.
+ And so the plots, how to read these,
+ this is the initial learning rate to be multiplied by 0.1.
+ And so this initial learning rate is just alpha.
+ And here we have the L2 regularization factor.
+ Long story short, we just wanted to explore
+ how strong the algorithm is with different types
+ of regularization and how easy it
+ is to find a good initial learning rate in this case.
+ And this initial learning rate in this case
+ here is actually just a fixed learning rate,
+ whereas in this case of step drop here,
+ this initial learning rate is just
+ the initialization of step drop.
+ And here Adam with cosine annealing also,
+ that's just the initialization of cosine annealing.
+ And it is not the case that these learning rate schedules
+ work better because they reduce the learning rate over time.
+ And with Adam, we actually only use two large learning rates
+ or anything like that.
+ No, we actually looked over a large array
+ of different learning rates and found
+ that actually for all of them, well,
+ the Adam with a fixed base learning rate
+ is actually weaker than Adam with a step drop learning rate.
+ And that in turn is weaker than Adam with cosine annealing.
+ So the way to read these plots is brighter is better.
+ And well, you see that this area here
+ is much brighter than this area or than any area here.
+ So there could also be parts that are different learning
+ rates or different weight decays that could work well.
+ But well, it tends to work well on the left here.
+ But this is already 0.
+ So we can't actually move further that way.
+ And here Adam with cosine annealing
+ gives us quite substantially better results
+ than with a fixed learning rate or with a step drop decay.
+ So this is definitely something that you will want to explore.
+ And this is-- yeah, so this is implemented in the Adam W
+ paper on decoupled weight decay.
+ All right, so this brings us to the end of this video.
+ And as always, I'd like to leave you with some questions.
+ I encourage you to pause the video here and think about them
+ to activate the material.
+ And this is also the last video of this week.
+ and I'll see you next week. Thank you!
+ Hello and welcome back to the deep learning course!
+ This week we'll discuss how to optimize the weights of neural networks using the gradients
+ that we can compute with backpropagation.
+ This optimization is really a crucial part of deep learning, so it'll be good to look
+ at it in detail.
+ In this first video, we'll get started by looking at how the task of learning a neural
+ network that achieves good accuracy on unseen test data relates to a problem that we can
+ actually tackle with gradient-based optimization.
+ Let's dive right in!
+ Learning vs. Pure Optimization
+ The goal of learning is typically to optimize some performance measure p, but we typically
+ can't directly use gradient-based optimization for this since this performance measure p
+ is often not differentiable, such as 0-1 accuracy, so we can't compute gradients with respect
+ to this 0-1 signal.
+ And that's why for optimization, we typically use a different loss function, here called
+ l, the surrogate loss function.
+ For example, for 0-1 accuracy, we have seen the cross-entropy loss as the most prominent
+ loss in deep learning.
+ So this surrogate loss function might actually also help us to generalize better.
+ Here's a plot of training accuracy and test accuracy over time as a function of the number
+ of epochs.
+ We see that cross-entropy here keeps on decreasing over time, whereas the training accuracy actually
+ at some point, namely exactly here, hits 100%, and so you couldn't actually get any more
+ training signal from that.
+ You have already classified every training data point correctly with 100% accuracy, so
+ we couldn't move anymore, but we see that actually from this point onwards, we still
+ reduce the cross-entropy error, and that actually translates to improvements in the test accuracy.
+ So because cross-entropy optimization is a large margin method, it tries to really push
+ the data away from the decision boundary, or rather the decision boundary such that
+ the data is far away from it, such that the data is most likely under the predictive distribution.
+ That's why we can still continue to make progress and improve test accuracy over time once training
+ accuracy has already hit 100%.
+ So summarizing, these surrogate losses can actually have additional benefits other than
+ only the fact that they're differentiable and allow us to do gradient-based optimization.
+ The second way in which learning differs from optimization is that, well, actually we would
+ like to optimize performance with respect to the test set, but of course we can't do
+ that in optimization because we don't have access to the test set.
+ So the risk that is defined as a loss in expectation over data coming from this true data-generating
+ distribution, P subdata, and we can't compute that since we don't have access to this P
+ subdata, but we do have access to training data, and we define an empirical data distribution,
+ P hat subdata, over this training data, and well, to that we have access, and then we
+ compute this empirical risk here, which is just the same as the standard risk, except
+ that, well, here we have P data and here we have P hat data, and so that's a quantity
+ that we can actually optimize and practice, and so that is what we run our gradient-based
+ optimization on, whereas we actually care about generalization to the test set.
+ So that's empirical risk minimization, and, well, one thing that we can realize there
+ is that, well, maybe actually optimizing L directly on the training data is not the best
+ thing to do because, well, that may not generalize, so we can, of course, include regularization
+ terms in the function that we optimize in order to limit overfitting.
+ And regularization, well, that's a different part of the lecture, but that is definitely
+ a difference between just standard optimization and learning, that in learning we actually
+ care about generalization.
+ And in fact, we could also think about actually changing the regularization terms over time
+ in a way that maybe nudges our optimization to areas of the space that we believe to generalize
+ better, and so that's another clear difference between optimization, where you typically
+ have a fixed objective function and learning in which we actually care about generalization,
+ and we do anything in order to, well, find weights of our neural network that give us
+ good generalization performance.
+ And that, of course, can include, well, fitting the empirical data distribution really well
+ by doing gradient-based optimization, but it can also include these additional regularization
+ terms.
+ So summarizing on this slide, we saw two differences between learning and optimization, namely
+ optimizing risk versus empirical risk, and actually being able to choose a function we
+ want to optimize or changing it over time.
+ The fourth way in which learning differs from optimization, or in which learning is actually
+ a particular type of optimization problem, is that the surrogate loss function typically
+ decomposes into a loss function over the data points.
+ So we have the loss function, in this case here, maximum likelihood estimation g of theta
+ is the expectation over the log probabilities of the data under the model, and that decomposes
+ into the sum over the individual log probabilities of the individual data points.
+ And that implies that the gradient of this maximum likelihood estimation is also an expectation
+ over the training data set, and also is the sum of these individual gradients with respect
+ to each of the individual data points.
+ And so this gradient is, of course, expensive, but since we know that it actually decomposes
+ into the gradients of the individual data point probabilities, we can do cheaper computations
+ based on subsets of the data.
+ So we can also actually choose in which order to consider the data, that would be the field
+ of curriculum learning, and that is really not covered in standard optimization.
+ That is clearly some part of learning that is not optimization so much.
+ But we can also look at stochastic gradient descent based on mini-batches, and well that
+ is a particular type of optimization problem, and that is clearly within the field of optimization
+ and heavily studied there.
+ Alright, this brings us to the end of this video, and as always I'd like to leave you
+ with some questions, so I encourage you to pause the video here and think about these
+ questions to activate the material.
+ Thank you, and I'll see you in the next video.
+ [BLANK_AUDIO]
+ In this video we'll discuss the basic version of stochastic gradient descent or short SGD which is the foundation of all commonly used optimizers in deep learning.
+ We'll also discuss the batch size which governs how many data points to use in each of the steps of SGD. Let's dive right in.
+ Stochastic gradient descent and mini batch sizes.
+ So we've seen this batch version of gradient descent before which can be concisely written like this.
+ First we initialize the parameter vector and then we iterate this update loop in which we compute exact gradients G by using all the end data points and computing the gradient of the losses with respect to them.
+ Then we use these exact gradients, multiplying them by the learning rate and subtracting the result from the current parameter vector theta.
+ Now for nomenclature, methods that use this entire data set to compute the gradients are called batch gradient descent or also deterministic gradient descent methods.
+ And now let's contrast this batch gradient descent setting to the stochastic gradient descent setting that we want to talk about more here.
+ And stochastic gradient descent we're going to abbreviate by SGD. So this SGD algorithm is almost identical to the batch gradient descent setting except that we have this step here where we sample a batch or mini batch of M data points from our data set.
+ And then we compute this approximate gradient G hat based on these M data points and the rest of the algorithm is identical.
+ Now just for nomenclature again, methods that use mini batches of data points to compute the gradients are called mini batch or stochastic gradient methods.
+ And actually by now, because in the deep learning literature nobody really uses batch gradient descent anymore, somewhat confusingly people tend to call a mini batch also sometimes a batch of data.
+ So if someone says my batch size is K, then that with respect to this nomenclature means the size of the mini batch is K and it doesn't mean that they do batch gradient descent.
+ All right, so this was stochastic gradient descent in a nutshell and now let's look at why this is actually a good idea to subsample the data points and compute approximate gradient with respect to those.
+ So the first reason that this is a good idea is that there are actually diminishing returns in using a lot of data points to estimate the gradient.
+ And this is because the error in estimating the mean of a distribution given M samples actually is only reduced by the square root of M.
+ So if we have M samples Z superscript i from some random variable Z and Z has a standard deviation of sigma, then our standard error in this estimate of the means of these samples Z_i
+ actually is the original standard deviation not divided by a factor of M where we based on M samples, but only divided by a factor of square root M.
+ So we have less than a linear return for our number of samples. For example, if we have 100 times more samples, then the noise is only reduced by a factor of 10.
+ And typically if we have 10 times less noise, that doesn't mean that this would speed up our optimization by 100 times.
+ Maybe it would speed it up by 10 times. But typically it's a good idea to rather do more iterates with more noise.
+ The second reason that stochastic gradient descent is a good idea is that there is actually often redundancy in the training set.
+ As an extreme example, think about the case where all the data points would just be copies of each other.
+ And then the gradient based on a single data point would actually be already exactly the right gradient based on all the data points.
+ And in practice, of course, while it's very rare that we have exact duplicates,
+ but especially early on in the optimization, small mini batches already tend to point in the right direction.
+ And most data points point in the same direction as the mean of the gradients of all the data points.
+ So based on just a few data points, you can already make progress in the right direction.
+ And you don't need to look at all the data points in order to go into exactly the right direction,
+ because this is only exactly the right direction from your current point of view anyways, because this is a local gradient step.
+ And these two reasons taken together actually often imply that SGD makes faster progress by just updating a lot more frequently than batch gradient descent.
+ So let's do an example. If you can, for example, you have a data set of a million data points
+ and you run mini batch gradient descent with a mini batch size of 64.
+ Well, then, by the time that you have a single update step with batch gradient descent on a million data points,
+ you already have something like 15,000 update steps of stochastic gradient descent with a mini batch size of 64.
+ And then these 15,000 update steps, because of the redundancy in the data,
+ and because of the fact that based on relatively few data points in the beginning, you already go in the right direction,
+ you have already made massive progress in this time that it took to do a single step of gradient descent.
+ So that's why stochastic gradient descent is actually a very good idea for a large data set.
+ All right, so we're going to use mini batch gradient descent, but how are we going to actually choose this mini batch size?
+ Because mini batch gradient descent is really generalization of gradient descent,
+ we could just set the mini batch size to the whole data set and we would just get exactly batch gradient descent back.
+ So it's all about how to set this mini batch size.
+ And there, one thing to take into consideration is that modern multi-core architecture,
+ such as GPUs, are heavily optimized for large matrix multiplications.
+ And they're actually often underutilized if you use two small batch sizes.
+ So one common heuristic is to make the batch size as large as possible to actually get a bigger speed up of your matrix multiplications.
+ And as large as possible, that means as large as your memory constraints actually allow.
+ So as large as you can store on your GPU.
+ And that's why it's actually important to think about things like the memory complexity of storing your network
+ and of doing a forward and backward pass visit.
+ So I just argued for having as large batch size as possible.
+ However, I'd also like to note that it has been observed that small batch sizes have a regularizing effect.
+ And that is because basically they just add noise to the optimization, which then could lead to a wider local minimum where you generalize better.
+ Finally, there's also an interaction effect between the batch size and the learning rate.
+ So smaller batch sizes typically require using smaller learning rates,
+ because if you have a small batch size that will lead to a large noise in your gradient estimate.
+ And if you then do a large step along this very noisy estimated gradient, then that might just lead to a region with very bad performance.
+ And more specifically, it has recently been argued that there is this one to one relationship between batch size and learning rate.
+ And that if you divide your batch size by a factor of K, then you should also divide your learning rate by a factor of K to get the same behavior.
+ Now, there's also a subtle issue in which data points you actually put into your mini batch, not how many, but which data points.
+ So take us an example, a case where you have some blood samples that you classify and these blood samples are arranged successively by patient.
+ So your first data points come from patient one, second set of data points comes from patient two, third one from patient three and so on.
+ And if you would, for example, just take the points from the i-th patient and put them into the i-th mini batch,
+ then the updates based on each of these mini batches would actually be biased and potentially point in very different directions
+ because, well, maybe different parameters would be good to predict the individual outcomes of the individual patients.
+ So you wouldn't actually get an unbiased estimate of your gradient by each mini batch.
+ In contrast, the standard solution is to just balance your mini batches by approximately to get an unbiased estimate of the gradient by simply randomly shuffling all your training data.
+ So you typically do one shuffle of your training data and then you iterate over that shuffled list.
+ And that is actually more efficient than at each point drawing uniformly at random from your data set.
+ And in fact, iterating over all your data points once using SGD, that is called an epoch of SGD.
+ So an epoch touches every data point once.
+ All right. So this already brings us to the end of this video. And as always, I'd like to leave you with some questions.
+ So I encourage you to pause the video here. Think about them to activate the material.
+ Thank you. And I'll see you in the next video.
+ [ Silence ]
+ In this video, we'll discuss stochastic gradient descent with
+ momentum. We saw momentum before in the context of tackling
+ ill-conditioned problems better. And now we'll combine it with
+ SGD in the straightforward way to yield SGD with momentum. And
+ SGD with momentum is actually already the best available
+ optimizer for some problems in deep learning. Let's dive right
+ in. Stochastic gradient descent with momentum. So momentum is
+ one of the core techniques in order to speed up SGD. And it's
+ important to understand how it works. We've seen momentum
+ before in the context of ill-conditioning. And I've also
+ seen that for the quadratic function, just over here, we can
+ actually improve convergence rates by using momentum. The
+ main idea here is to make the updates smoother by keeping a
+ history. So not be misled by these gradient directions that
+ standard SGD would have, but actually smooth out over the
+ history in order to get an overall gradient direction
+ that's more pointing, well, towards the goal. And makes much
+ more progress in each step to converge faster. The update
+ step, more formally, can be written like this, where you
+ have a velocity, v, and that is updated by dampening the
+ previous velocity, and then subtracting the current gradient,
+ approximate gradient times the learning rate. And then that
+ velocity is simply added to your current parameter vector in
+ order to update that. Visually, we've seen this described as
+ such before with slightly different notation. So the
+ velocity, previous velocity, is basically the difference
+ between the previous data and our current one. So this
+ vector here is v. And the extrapolation step that we saw
+ before, that is precisely the dampened velocity. So this
+ beta v here. And all the step we make is just our standard
+ gradient update step plus the dampened velocity. So this
+ gradient step here, plus this here, leading to this update
+ equation. And this is equivalent to this update equation here.
+ Here it's written as a gradient of v, here it's written as g
+ hat. But, well, this this plot here is from standard momentum
+ in gradient descent. And here we're in SGD. That's where we
+ have the approximate gradient g hat. But that's really the only
+ difference between these two algorithms. And so this
+ velocity v here can be seen as an exponentially decaying
+ moving average of our past gradients. And we saw before
+ that this update can also be written like this, where you
+ have, where it looks a lot more clear that this is an
+ exponentially decaying moving average of the past gradients.
+ So we have all our past gradients here. Our current
+ gradient is g hat sub k. So we decay our current gradient by
+ nothing at all beta to the power of zero. So we use our
+ current gradient. But past gradients, for example, from 100
+ time steps ago, get dampened by a multiplicative factor of
+ beta 100 times. So there's not much left from them. And that
+ is a good idea, especially in stochastic gradient descent
+ that moves around to space quite quickly. We actually don't
+ want to remember the landscape that we saw 100 steps ago, too
+ much because well, the landscapes change. And so we
+ also want to adapt to that. And so we want to be able to
+ partially forget some of the past in order to keep updating
+ quickly with respect to the current features of our
+ landscape. So momentum has some pros and cons. And we can
+ visualize that again, with this little visualization here
+ where we have a single parameter vector parameter theta. And
+ here we have f of theta. And in this case, here we have a
+ small learning rate and vanilla gradient descent will
+ converge very slowly. Now in this case, all of the gradients
+ point in the same direction. And so momentum would actually
+ learn to accumulate these gradients, each of them with an
+ exponentially weighted so forgetting the past gradients
+ with an beta to the power of the distance of the gradient. But
+ nevertheless, we would learn to actually speed up. So gradient
+ descent with momentum would learn to make larger steps
+ because well, all of them point to the same direction. And so
+ this lets us accelerate learning at flat spots, where all the
+ gradients are pointing to the same direction, but the
+ gradients are slow, then they accumulate over time. We saw
+ before that it can smooth zigzagging. But now we'll
+ actually also see that it can cause additional zigzagging. So
+ if you have gradient descent with too strong momentum, then
+ we can actually well we accumulate this initial step
+ here and this you see that the arrows are getting larger, the
+ updates are getting larger, then here you're already at the
+ optimum pretty much. But you keep going because of your
+ momentum. And it takes quite a while until you actually
+ reverse. And well, let's say this is actually a little bit
+ lower than here, then this process will converge, but it
+ will zigzag very substantially. So too strong momentum can also
+ cause additional zigzagging. Now one additional benefit of
+ momentum is that it can actually slow down when the signs of our
+ partial derivatives change. So we've seen this case here
+ before, where vanilla gradient descent would actually diverge
+ because it's overshooting because the learning rate is
+ too large. But in this case, all these gradients are actually
+ pointing in opposite directions. So what gradient descent with
+ momentum would do with that is well starting at this initial
+ point here, moving here, and moving there because the
+ momentum is holding it back from going all the way here. And so
+ then you would already be here and basically then move on a
+ little bit further and basically converge. So you can actually
+ get rid of this problem that you have gradients pointing in
+ opposite directions. If that is the case, then momentum makes
+ the optimization slow down. So you accelerate in flat spots,
+ you slow down in spots where it's unclear which direction you
+ should be going. And that's precisely what you would want.
+ Now one additional disadvantage of momentum is of course, that
+ there is this additional parameter beta. This definitely
+ wants to be tuned. And well, this this parameter beta
+ actually lets us subsume SGD without momentum. So if we were
+ to set this beta here to zero, then we would just completely
+ forget, forget our previous velocity, and all we would just
+ do is standard stochastic gradient descent. So it is a
+ strict generalization. And therefore it typically helps if
+ we tune this hyper parameter beta properly. Alright, this
+ brings us to the end of this video. And as always, I'd like
+ to leave you with some questions. I encourage you to
+ pause the video here and think about them to activate the
+ material. Thank you, and I'll see you in the next video.
+ [BLANK_AUDIO]
+ In this video, we'll discuss some of the challenges of applying standard optimization techniques
+ to neural networks, such as the non-convexity of neural networks and their high-dimensionality.
+ Let's dive right in.
+ Challenges in the optimization of neural networks.
+ In the optimization of neural networks, we have the following basic problem of finding
+ the minimizer of this loss function here with respect to the model parameters theta.
+ Now, I should note that we're actually changing notation from our previous optimization videos
+ because there, as in the pure optimization literature, we use the nomenclature to minimize
+ f of x.
+ However, in the deep learning literature, x, in this case x superscript i, is the ith
+ data point.
+ And here we're optimizing with respect to the weights theta.
+ So we have an f of theta and we're optimizing with respect to that.
+ Now, why is this optimization of neural networks hard?
+ Well, first of all, there is a lot of non-convexity.
+ So the model that we are fitting is a highly non-convex function of the parameters.
+ Secondly, our data sets are large.
+ So we have a lot of data points, little n is large, and the problem is very high dimensional
+ and state-of-the-art neural architectures, they're very wide and very deep.
+ So this dimensionality d is very large.
+ And then finally, the structure of the neural network can actually yield a very hard to
+ optimize response surface.
+ And these are the challenges that we're going to look at in this video.
+ So firstly, with respect to non-convexity.
+ So if we actually have a non-convex function f of theta, then, well actually, the Hessian
+ is not necessarily going to be positive definite.
+ And well, if the Hessian is not positive definite, then the inverse might not even exist.
+ And even if the inverse is defined, then this precondition gradient step here might still
+ actually not even be a descent direction.
+ So even if you go an infinitesimally small step in this direction, we might actually
+ increase our loss function rather than minimizing or reducing it.
+ So therefore, using the Hessian for non-convex problems is not necessarily a good idea.
+ You could think about applying the Hessian locally around a minimum, because maybe then
+ you actually have some local convexity, but globally it's problematic to apply it because
+ we have non-convexity in the neural network.
+ So one reason for this non-convexity of the loss function of neural networks is that we
+ have local minima in the weight space.
+ These local minima are partly caused by symmetry in the weight space.
+ So think of taking two units in a layer and actually swapping their input and output weights
+ around.
+ And this would then actually yield exactly the same function being computed, and therefore
+ the model is not anti-defiable, and each minimum is going to have an exponential number of
+ copies of weight vectors that yield exactly the same performance.
+ And in between these, there's of course not necessarily always a path along which you
+ have the same performance.
+ So that's one cause of local minima.
+ The existence of local minima appears to be a big problem at first glance, and indeed
+ for decades people were actually quite worried about this problem of finding this global
+ minimum in a space ridden with local minima.
+ But in modern deep learning, it turns out that poor local minima actually are not really
+ a big problem, because they don't actually tend to be very frequent.
+ So it's not the case that you have a lot of poor local minima, there's still a lot of
+ local minima, but they actually all tend to be quite good.
+ So one reason for this would be that in order to actually have a local minimum, you can't
+ have any directions in which the function decreases.
+ And if you have more and more dimensions, then more and more of these directions have
+ to be non-decreasing in order to get a local minimum.
+ So if you have a local minimum of a small neural network for example, and then think
+ about you just add extra units to each layer, and you're adding a lot of extra weights,
+ and then there would actually be a good chance that for one of these new weights, there is
+ an optimization direction or combination of these that would actually yield a decreasing
+ direction.
+ And when you take a step in that direction, then you could actually move to a different
+ part of the weight space, and there you could also potentially then find decreasing directions
+ again for the original dimensions.
+ So adding extra units actually then got rid of a local minimum in this small neural network.
+ And since in modern deep learning, we actually have a lot of dimensions, actually we typically
+ heavily overparametrize our networks, it appears to be the case that local optima are not as
+ much of a problem as one would have thought before.
+ Another problem related to non-convexity are saddle points.
+ A saddle point is a point like this one, where all the derivatives are actually zero, so
+ you have that all the derivatives at this point are zero, but the point is actually
+ a minimizer with respect to some dimensions, but then it is also a maximizer with respect
+ to other dimensions.
+ And so while for a local minimum, all the eigenvalues of the Hessian are positive, for
+ saddle points, some eigenvalues of the Hessian are positive and some are negative.
+ And in high dimensions, where we are in neural network optimization, these saddle points
+ actually are exponentially more likely than local minimum.
+ To see this, think about a model in which an extremum in a single dimension is a minimum
+ with a probability of 0.5 and a maximum with a probability of 0.5.
+ Then when you're drawing points uniformly at random that are extrema in all different
+ dimensions, then the probability that each single one of these dimensions is a minimum
+ is 0.5 to the power of d, where d is a dimensionality.
+ So it's exponentially less likely to get a local minimum than it is to get some point
+ that is a maximizer in some dimension and a minimizer in some dimension.
+ Of course, this model is not perfect since our optimization actually favors points of
+ low cost.
+ We are going towards points that minimize the loss function.
+ So we're visiting many more points at low cost.
+ And in those points of the local minima are actually much more likely than 0.5 probability.
+ But the fact remains that saddle points are extremely frequent in this whole space.
+ They get less frequent as we're going to better regions of the space with lower loss.
+ But they're still very common.
+ Now, fortunately, they're actually not so bad for first order methods.
+ So near the saddle points, the gradients are small.
+ But empirically, this isn't so bad for first order methods because all these first order
+ methods actually walk in the right direction.
+ They walk away from the maximum.
+ And when they walk away from the maximum, then actually the absolute gradients get larger
+ again and they move away faster from the maximum.
+ So they don't get stuck.
+ However, for second order optimizers, these saddle points are actually a real problem
+ because they're tractors for these second order methods.
+ The second order methods look for points.
+ They try to find points where all the gradients are 0.
+ And saddle points are actually solutions for these points, just like points that are maximizers
+ in all dimensions.
+ And just like their points that are minimizers in all dimensions, all of these have the property
+ that all the gradients are 0 and all of these are actually solutions for second order methods.
+ So we saw before that for the simple U-shaped quadratic function, that Newton's method actually
+ hits the optimum in a single step, the minimum.
+ But if you have an upside down U-shaped function, well, then Newton's method would hit the maximizer
+ in a single step.
+ And so if we have lots of these saddle points in our space, and as we said, we have exponentially
+ many, then if they're tractors to second order methods, then, well, they're a real problem
+ for second order methods.
+ So if and when we actually get to scale second order methods for deep learning, then we'll
+ still have to worry a lot about the saddle points because, well, they're tractors for
+ the second order methods.
+ I'd now like to give you a little bit more intuition why Newton's method as a prototypical
+ second order method is actually attracted to local maxima, just the same way it is attracted
+ to local minima.
+ So here's the update equation of Newton's method, and it's just like the update equation
+ for gradient descent, except that we have the inverse Hessian here.
+ So we have the gradient that's pre-multiplied by this preconditioner matrix, which is the
+ inverse Hessian.
+ And if we actually have a point such as this here and this plot here that has a negative
+ curvature, then the Hessian is going to be negative.
+ And so while gradient descent would move down here, the Newton's method is going to move
+ up there because, well, the gradient is going to be multiplied by something that's negative.
+ And so if the Hessian is negative, then the inverse Hessian is also negative, and in particular,
+ what Newton's method would do here is it would interpolate this or approximate this function
+ from this local function evaluation and gradient to be this quadratic function, and then just
+ go directly to the point in this quadratic function where the gradient is zero.
+ So it would move here, basically here, and then next it would move closer and closer
+ and closer until it's actually at the local optimum.
+ All right, so let's now move on to some issues that are caused by the large training datasets.
+ So the obvious problem with respect to that is that, well, even computing the gradient
+ of this function now contains n terms, and so even just computing a single exact gradient
+ is actually a very expensive operation.
+ Similarly, the Hessian also is computed through n different terms, and here it's not only
+ n that is large, well, d is also large, d was also large before, but here it's particularly
+ bad because, well, the Hessian is a matrix that is d by d, and so it is even too big
+ to store in memory.
+ So really computing the exact Hessian is something that we should just say goodbye to in deep
+ learning optimization.
+ But one could think of approximations and people are actually working on approximate
+ second-order methods that approximate the Hessian, for example, with a block diagonal
+ matrix and so on, and just compute it based on mini-batches.
+ So there are some approaches that try to approximate these Hessians and still use them, the inverse
+ thereof as preconditioners.
+ And in fact, adaptive gradient methods such as Adam can be seen as approximations of that.
+ Alright, let's now move to some problems caused by the structure of the network.
+ And one problem caused by the structure of the network is nicely visualized by this figure
+ here that shows us cliff-like structure, where we have relatively small gradients here in
+ this region, then we have a very steep gradient here, and then we have a very flat gradient
+ again here.
+ And these cliff-like structures can result from actually multiplying several weights
+ together and are most common in recurrent neural networks, abbreviated RNNs, and we'll
+ see RNNs in more detail in a future lecture, but for now suffice it to say that they have
+ a weight matrix in every layer in the simplest form that are being multiplied together.
+ And so they therefore amplify the differences in the initial parts of the network.
+ So if we have relatively small weights, then this is amplified to a very small gradient.
+ And if we have a bit larger weights, then this could actually already be simply amplified
+ to this very steep gradient.
+ And that can also lead to another issue that we'll see on the next slide that's called
+ exploding gradients, where this problem is amplified with more depth in the network.
+ Now these cliffs here, fortunately the most serious consequences of these cliffs can be
+ tackled with a mechanism called gradient clipping.
+ That's a very simple heuristic that simply says, well, if my gradient gets too large
+ in a certain direction, then I'm just going to clip it at a certain threshold.
+ And it's motivated by the rationale that, well, the gradient only gives the right direction
+ if you were to take an infinitesimally small step.
+ And it doesn't justify making a very large step in that direction.
+ And so to caution, we'll not go further than a fixed hyperparameter that says the magnitude
+ at which we clip.
+ All right, let's now get to this phenomenon of vanishing and exploding gradients that
+ are already alluded to.
+ And we'll be using an illustrative example here where we use a recurrent neural network,
+ simple one that multiplies its inputs by a weight matrix W in each step.
+ And let's say that this W has the following singular value decomposition, where you have
+ these orthonormal matrices, V and its inverse, and then you have the diagonal matrix of eigenvalues.
+ And then if you repeatedly multiply by W T times, then this yields, well, W raised to
+ the power of T is just this term raised to the power of T. And then because, well, V
+ is an orthonormal matrix and you multiply it by its inverse, you get just the identity
+ matrix when you multiply these terms of V to the minus one and V, then actually they
+ cancel out.
+ But the diagonal matrix of eigenvalues is just raised to the power of T. And then what
+ that means is when you backpropagate through this, the gradients of your network will just
+ also be scaled by the eigenvalues to the power of T. So if you have eigenvalues that are
+ larger than one, as T grows large, very large, then you actually have exploding gradients
+ and if you have something that's smaller than one to the power of a large number, you basically
+ get zero.
+ So in the latter case, with gradients that are basically zero, that's a case of vanishing
+ gradients.
+ You have numerical issues and basically you multiply by zero and everything becomes zero
+ and you stop moving.
+ So the gradient becomes zero and you stop moving.
+ And in the case of exploding gradients, well, your gradients basically become infinite and
+ you make extremely large steps that will either lead to you getting NANDs in your weights
+ or you do gradients clipping pretty much at every step.
+ And so both of these are actually extremely problematic and so you actually want to change
+ your network structure in order to avoid issues like that, in order to create a response surface
+ that is actually easier to optimize with our typical optimizers in deep learning.
+ So for example, you can use activation functions that guard against exploding gradients such
+ as the ReLU which just has a constant gradient of one for values larger than zero.
+ And you can also use recurrent network structures that are more advanced like LSTMs that were
+ actually specifically designed in order to avoid this problem of vanishing and exploding
+ gradients.
+ So summarizing, you want to pick your network architecture in a way to make the optimization
+ problem easier.
+ [BLANK_AUDIO]
+ In this video, we'll discuss what is probably the single most important hyper parameter in all of deep learning - the learning rate.
+ The learning rate can easily make the difference between diverging and reaching state-of-the-art performance.
+ Let's dive right in.
+ Choosing the learning rate.
+ So setting your learning rate is tricky.
+ If you set it too large, then optimization diverges.
+ And if you set it too small, then the optimization process actually takes forever.
+ So this is a really crucial choice to get right.
+ And we're going to start this video by looking at the different situations that can occur when you actually choose a learning rate in different ways.
+ For this, we're going to use this visualization here, where on the x-axis, we have a single parameter, theta, and on the y-axis, we have f of theta.
+ And of course, this is a massive oversimplification because we don't in practice only have one parameter, theta, but we have millions.
+ But in one dimension, we can actually look at this.
+ So the first case that I would like to look at is where you have a nice small learning rate that works quite well.
+ And here we start at this point, we compute the gradient, we multiply that by the learning rate, subtract that from our current parameter value.
+ And so we're moving in this direction and down here to this point.
+ Then our gradient is smaller, so our next step is going to be smaller.
+ We get here and again here, here, here, here until we converge.
+ So that's a nice case. We're making good progress and converge in the end.
+ Now, with a very small learning rate, we still converge, but it can take very long because all the individual steps are much smaller.
+ If we have a medium sized learning rate, we can still converge, but we can actually shoot over the target.
+ So the gradient is the same as we saw before, but we multiply that now by a larger learning rate.
+ So we move all the way over here and then down there. And then from this side, again, we overshoot. From the side again, we overshoot.
+ And we're kind of homing in on the target and still converge.
+ But there is a zigzagging. We are overshooting all the time until we finally hit the goal.
+ And now here's a case of a large learning rate where we can actually diverge.
+ So let's say we're starting here. And because our learning rate is so large, we overshoot the target and we overshoot the target by more than.
+ So the target was here and we actually go further away on the other side so that our function value actually gets worse.
+ And then from this side, we now also overshoot. Our function value gets worse. We overshoot again.
+ Our function value gets worse and overshoot again. Function value gets worse and so on.
+ So our function value gets worse and worse and worse and we diverge.
+ So notice that while we're drawing these pretty pictures and it looks very much like, well, all you need to do is to look at this plot and then you see what's going on.
+ But of course, well, this is again a one dimensional plot. And in practice, we're actually optimizing in millions of dimensions.
+ And you can't visualize this nicely. All that you can observe is that, well, our function values in this case here, we started with this one.
+ Then we got this one. Then we got this one. Then we got this one.
+ Then we got this one. So actually, over time, our function values are going up and this is bad. We're diverging.
+ In contrast, in this case here, we saw this function value and we saw this one and this one.
+ And this one, this one and this one. And so we converge. And so that's actually the information that we can get the function values over time.
+ And so we usually plot this in relation to not time, but as a function of the number of epochs where an epoch, as you recall, is an iteration in stochastic gradient descent over the entire data set.
+ So we usually observe our loss on our training set and we can also compute it on the validation set as a function of the number of epochs.
+ And well, in practice, we might actually see learning curves such as these.
+ And some of these have a good learning rate and some have a high and some have a low.
+ And since this is all you see in practice, it is actually useful to be able to look at them and say, "Hi, it looks like my learning rate is too small or too large" and so on.
+ So because of that, I prepared this little learning rate quiz where you can actually stare a little bit at these curves and then think about which of these curves actually denotes a low learning rate,
+ a high learning rate, a very high learning rate and a good learning rate.
+ All right. So please pause now and think about this.
+ And now that you've thought about this, I will give you the answer.
+ So this first case here, learning curve A, well, that's actually a case of divergence.
+ And we've seen before that divergence happens with very high learning rates. And this is also the only one that really dramatically diverges here.
+ So this is going to be a very high learning rate.
+ The second one, B, we see that initially it actually makes progress the fastest.
+ So that speaks for it being pretty large in areas where it's good to just go towards a general direction of the minimum.
+ You actually want to go quite quickly. But when it actually comes down to properly getting to the bottom of the local minimum, then, well, actually lower learning rates are required.
+ And we can actually see that this basically buttons out here and maybe there is an error, so slightly increase in the loss.
+ And so it's really not making progress anymore. And that speaks for it being the high learning rate.
+ Now, this learning rate C here. This curve is really slow.
+ It makes the slowest progress in the beginning already. And, well, it makes steady progress, but it's taking its sweet time.
+ So this is then likely to be the low learning rate.
+ And that makes sense. D is the good learning rate.
+ And that also achieves the best performance that has reasonable performance in the beginning here and keeps on making progress in the end.
+ All right. So from this, you can see already a first glimpse of what you're in for when you actually diagnose learning rates in practice.
+ What you also should have seen from this asset.
+ Well, actually, it's kind of annoying to be bound to have a fixed learning rate because even this good learning rate here wasn't the fastest in the beginning.
+ And in fact, there's a theoretical result that with a fixed learning rate, alpha SGD will actually never settle.
+ So even this good learning rate here, well, this will not get down to the optimum.
+ Actually, this lower learning rate C here will get lower at some point in the far future because, well, it's just very slow.
+ But at some point it will actually go lower. And well, actually, the sufficient condition for SGD to converge.
+ So in the limit, really get to the minimum is that, well, there's two parts of this condition.
+ The first part is that the sum over your learning rates from K equals one to infinity is infinite.
+ And the second condition is the second part of the condition is that the sum of the squared learning rates is smaller than infinity.
+ And actually, this can be achieved, for example, by setting the learning rate to one over K for the Kth epoch.
+ Now, it would be nice if things were as easy in practice, just use that learning rate schedule.
+ But in practice, that is actually not being used because in practice, people don't care so much about this limit of infinitely many samples, many updates, many epochs.
+ But people have limited amounts of time. And so rather, people use some other standard learning rate schedules in practice.
+ The first one that is quite popular is this linear decay where you simply have a learning rate at time step K.
+ That interpolates from an initial learning rate to the final learning rate that you're going to use, hence force.
+ The second one is an exponential decay. This is actually a bit more popular where your learning rate at time step K is your learning rate at time step K minus one times the multiplicative factor beta with beta being smaller than one.
+ And so this exponentially goes down. You can also rewrite this as alpha K being B to the power of K times your initial learning rate. And so you see that at each time step, this is actually going down by a multiplicative factor.
+ And so it goes down much faster than the linear K, for example, in the beginning. And in the end, well, you don't see this, but it's still moving down here.
+ You don't see it with a non-log scale, but it's continuously going down until the end, whereas this one here, the linear one, stays constant.
+ Another popular learning rate schedule is the so-called step decay, where you actually keep the learning rate constant for a while.
+ For example, an epochs. And then you decay it by a multiplicative factor.
+ For example, you divide it by a factor of 10 and then you keep it constant again for an epochs.
+ And then you divide it by the same constant of 10.
+ Keep it, divide by 10, keep it. And well, this is actually, this also allows you to be a little adaptive.
+ You can also make this decision to divide by a factor of 10, not only every epochs, but you can also diagnose whether you're still making progress or not.
+ You can look at the performance over time and can see whether, for example,
+ your curve is slowing down and then you can divide your learning rate.
+ And typically, then you get another improvement like this.
+ And so the green here, what I'm plotting is f of theta at epoch K.
+ All right. And the final learning rate schedule that I'd like to mention is cosine decay,
+ which also starts from an initial learning rate and then applies this formula here,
+ where you know the total number of epochs N that you want to invest for your schedule.
+ At this epoch number 10, you're actually going to have a learning rate of zero because you have K divided by N.
+ That's going to be one times pi. Cosine of pi is minus one.
+ One plus minus one is zero. So you're going to have a learning rate of zero at that time.
+ And you're going to start at a learning rate of alpha zero because the cosine of zero is just one.
+ One plus one is two times a half is one. So one times alpha zero.
+ That's where you start. And then you go down with this cosine schedule.
+ And this cosine schedule is notably in the beginning.
+ It actually goes down slower than a linear decay. And in the end, it actually also goes slower.
+ And in between, it goes a little bit faster. And with respect to cosine decay or also called cosine annealing,
+ I am a little bit biased because, well, I'm actually a co-author of the paper introducing it.
+ But I would nevertheless like to say that for a lot of different data sets in computer vision, object recognition and so on,
+ really, in order to get state-of-the-art performance for this, you kind of have to use cosine annealing.
+ Now, a final learning rate schedule that I would like to mention is actually from the same paper by my previous postdoc Ilya Loschilov and me.
+ Let's call it SGD with warm restarts, SGDR. And this uses iterative stages of convergence by a very aggressive learning rate schedule.
+ So you quickly cool down your learning rate to zero to converge to an OK solution.
+ And then you heat up the learning rate again and then cool down your learning rate more slowly again to converge to a better solution.
+ And then you iterate that. And when you restart the learning rate,
+ so when you heat it up again, then you keep the weights just like in any other learning rate schedule.
+ So you don't re-initialize your weights or anything. And in pictures, this looks as follows.
+ So notice that here we have the learning rate and here we have the epochs and the learning rate is plotted on a log scale.
+ So we start with an initial learning rate and then very quickly drop this down to zero with the cosine annealing.
+ And then we heat it up again and then drop it down to the next zero and heat it up and drop it down to the next zero.
+ And notice that all these stages of convergence get larger over time. So you have more time to converge.
+ And that's typically leads to converging to better and better solutions over time.
+ And here this learning rate schedule is compared to a step decay.
+ And the types of results you get with this are as follows.
+ So with a step decay, this here is similar to the curve I plotted before where you kind of start to settle.
+ Then you reduce the learning rate. So that's this point here. Then you quickly improve.
+ Then you divide the learning rate again, you quickly improve. And then there is another imperceptible improvement here.
+ In contrast to that, SGDR actually makes progress much faster because it cools down the learning rate much faster.
+ So here it already has this performance.
+ But then while the learning rate is already down at zero and you don't make progress anymore.
+ So that's why you then actually heat up the learning rate again to here and cool down again to the next point.
+ And since you have more time to cool down in between, you actually move to a better point.
+ And to a yet better point in the next stage of convergence and to a yet better point.
+ Now, one nice thing about this is that you can actually have these snapshots at each of these stages of convergence.
+ And each of these actually gives you a neural network.
+ And that is what you would return if interrupted in between.
+ So for example, if you have to return some network at this point here where you haven't converged yet after reheating.
+ Then actually what you would return is the network at the previous state of convergence.
+ So in fact, this snapshot of your neural network.
+ And when you so this is with cosine annealing.
+ So you might actually ask, well, here we're comparing to the step decay.
+ But since cosine annealing is a part of SGDR, why don't we compare to cosine annealing?
+ And well, that is what we do in this plot here and here now.
+ Well, here we plotted for the points to be returned.
+ So for the snapshots.
+ So if you have to return at this point, we just return the snapshot.
+ That's why we have these constant regions of performance here in this plot.
+ For all the intermediate points, we're plotting the performance of the partially trained network.
+ Because otherwise for cosine for the single cosine, we couldn't plot anything.
+ So for that, that is the thing, the natural thing to plot typically.
+ So also, for example, for the step decay, you have to plot whatever you have at that particular point in time.
+ And you just don't have any fully trained or partially converged networks.
+ You don't have any snapshots in those cases because you don't have iterative stages of convergence.
+ But for SGDR, we actually do have these iterative stages of convergence.
+ So we can remember these snapshots.
+ And so we see here, compared to a single cosine decay for the entire budget,
+ we can actually achieve very quickly, very good performance.
+ So within less than 100 epochs, we can actually achieve the same performance as a single cosine decay would get with something like 1500 epochs.
+ So that's a substantial speed up.
+ But of course, in practice, you also want to get the last bit of performance.
+ And it would be sad if we would stick at this poor performance.
+ So poor, this is relatively good, but it's not the best.
+ So but in the iterative stages of convergence, this gets better and better.
+ And so in the end, you also get something that's as good as the final result of a single cosine decay.
+ And one other thing that's very nice about this SGDR is that you can use these snapshots in order to actually build an ensemble of neural networks.
+ So if we have to return at anywhere after this point here, we could actually return an ensemble of these four neural networks that we get for the cost of training a single training.
+ In terms of memory, we still have to save four different networks.
+ But in terms of training cost, it's the same cost as running a single optimization of step decay or a single optimization of cosine annealing and so on.
+ So in a sense, we get ensembles for free.
+ And in practice, actually, these ensembles have given us improvements in terms of the error rates of between 10 and 20 percent in terms of relative error.
+ So that can actually sometimes be a very substantial gain compared to other tunings of your learning rate or your momentum or other hyper parameters.
+ One final thing that I would like to mention where this anytime performance of SGDR comes in handy is that, well, it can tell you very quickly whether everything is going OK with your optimization trace.
+ So whether you have chosen your architecture in a meaningful way, whether you've chosen your hyper parameters in a meaningful way.
+ And it can tell you that quickly because, well, very early on, you get this good performance.
+ Whereas it's very hard to tell, for example, from the step decay or also from a single cosine annealing where this is going to go in the end.
+ Will this achieve 4 percent error? Will this achieve 3 percent error? Will it achieve 2.5 percent error?
+ That's very hard to tell. Whereas in SGDR, well, after 100 epochs, you already have an upper bound on where it's going to go.
+ And in this case here, you already have 4 percent error. So it's not going to get worse than that.
+ So in order to do rapid prototyping and so on, it's very helpful to get that anytime feedback.
+ All right. That's all I wanted to say for SGDR and learning rate schedules.
+ So this brings us to the end of this video. And as always, I'd like to leave you with some questions.
+ I encourage you to pause the video here and think about them to activate the material.
+ Thank you. And I'll see you in the next video.
+ Thank you.
+ Thank you.
+ Thank you.
+ [BLANK_AUDIO]
+ In this video, to set the stage for the rest of the week's material,
+ we'll discuss the basic algorithm of gradient descent. Let's dive right in.
+ Basics of gradient-based optimization. In our optimization process, we're interested in finding
+ the minimizer of a loss function f. So we try to find the input x that leads to the minimal value
+ of f of x, and x is typically vector-valued. We distinguish between a global minimum x star,
+ that is simply a point that has an f value lower equal to the f values of any other point x,
+ and a local minimum x plus, which only has this property locally for any x within a
+ um ball of radius r around this local optimum. So visually you can see this as follows. So there's
+ a global optimum here, there's no point anywhere that's better or um yeah that's better than this
+ point, and here there's a local optimum there are no points that are better than it within this
+ radius r. And notice from this these definitions here that actually the global minimum is also
+ a particular type of local minimum. Now let's look for some ways of actually finding these minima.
+ So an analytical way to find such a minimum would be to look at this following fact here,
+ that for local minimum x plus the gradient of the function there actually becomes zero.
+ So the partial derivative with respect to all the individual dimensions, so the partial derivative
+ with respect to x sub i is zero at this local optimum. Sometimes I say local optimum,
+ this is equivalent to local minimum. So visually what does this look like? Well if we
+ go to any of these local optima here the gradient here is just zero.
+ Good, so that's nice. We know that in our local optima all the partial derivatives have to be
+ zero. However for neural networks we can't actually exploit this directly, we can't write down a
+ solution for this minimization problem in closed form. So even though we know that this holds,
+ we still need to resort to iterative methods in order to find points where all our gradients are
+ zero. So let's have a look at how the iterative method of gradient descent finds local minima
+ where all the gradients are zero. This gradient descent method is of course the basis for
+ stochastic gradient descent later on and what we'll do now first is to actually derive the
+ intuition for its core update equation which will also be basically the core update equation
+ of stochastic gradient descent later on. So let's say we start at a point x
+ and then the first question that we ask ourselves which is the best direction to walk in in order to
+ find a point x prime such that the f value of x prime is smaller than the value of x.
+ Well we can compute the gradient of our function that is what we assume and
+ here we see that the slope of this gradient is actually negative
+ and in this case well we also want know that we want to move to the right because well that's
+ where the function values decrease. On the other hand if the slope is positive then we want to go
+ to the left here in order to walk downhill. So note that going to the left means that we reduce
+ the x value so if the slope is positive we want to reduce the x value and if the slope is negative
+ here we want to increase the x value. So we're walking in the opposite direction of the gradient
+ we're following the negative gradient signal. Okay so that's the direction we want to go in
+ towards the negative gradient but how far do we want to go in that direction? Well if we're close
+ to the optimum then the gradient is typically going to be small. Here especially well this
+ quadratic function that is the case the closer we get to the optimum the smaller the gradient
+ and we want to make a small step because we're already close so the slope is small we want to
+ make a small step and if we are far away from the optimum at least in these quadratic functions here
+ then the slope is large the gradient is large and we also want to make a large step in order to get
+ towards the optimum. So if the gradient is small we want to make small steps if the gradient is
+ large we want to make large steps. So this brings us to the general principle that in dimension
+ i we take steps that are proportional in size to the partial derivative with respect to x sub i
+ and we subtract that from our current value x sub i in order to walk in the direction of the
+ negative gradient and then there's also another parameter here that's a global parameter alpha
+ so it's not an alpha sub i but it's an alpha that applies to all the different i's and this
+ is called the learning rate and this learning rate acts as a multiplier to the size of the step
+ that we're taking in all the different directions. So this brings us to the full gradient descent
+ algorithm where the core part of the algorithm is precisely this update step here that we saw before
+ and this nabla notation here simply has the partial derivatives of each of the individual
+ k dimensions so this line here just writes the update equation in vectorized form for all the
+ dimensions of the problem and the rest of the algorithm is quite benign we choose an initial
+ point x here and then while our norm of the gradient is not close to zero so while we
+ haven't converged while we're not close enough to a local optimum while our gradients are still
+ substantial we continue executing this update equation and that is the entire algorithm.
+ All right so this brings us to the end of this video and as always i'd like to leave you with
+ some questions and i encourage you to pause the video here and think about them
+ to activate the material. Thank you and i'll see you in the next video.
+ [BLANK_AUDIO]
+ In this video, we'll discuss the problem of ill-conditioning in gradient descent, a problem that occurs when our loss function has much higher curvature in some directions than in others, and this is often the case in neural networks.
+ In this video, to illustrate the concept of ill-conditioning, we'll only use a simple quadratic loss function, but we'll see that ill-conditioning can make even this quadratic loss function very hard to optimize,
+ and that we can fix problems of ill-conditioning by adding momentum or by using a preconditioner matrix. Let's dive right in.
+ Ill-conditioning and possible solutions to it.
+ Let's get started by recapping some definitions.
+ In linear algebra, you probably have seen the concept of a positive definite matrix.
+ The matrix M is called positive definite if the scalar Z transpose MZ is greater than zero for all non-zero vectors Z.
+ And we denote positive definiteness by this symbol here.
+ A concept that you may or may not have seen before is that of a condition number of a matrix.
+ So the condition number kappa of Q of a matrix Q with the largest eigenvalue lambda_max and the smallest eigenvalue lambda_min is defined as the ratio of those two eigenvalues,
+ and matrices that have a large condition number are called ill-conditioned.
+ So if you have matrices that have some very large eigenvalues and some very small eigenvalues,
+ or at least one very large eigenvalue and one very small eigenvalue are ill-conditioned.
+ And we'll see throughout this video that the condition number is actually a really important concept.
+ We'll be using the quadratic function as an example throughout this video.
+ And so a standard quadratic function looks like this.
+ So you have this X that is multiplied from the left and from the right to a Q where the Q is positive definite and also symmetric.
+ So the first derivative of f is simply Q_x and the second derivative, the Hessian, is Q.
+ And so for this particular case of the quadratic function, we can actually say something about the convergence properties of gradient descent.
+ In particular, we can say something about the contraction rate of gradient descent.
+ So what does this contraction rate mean? Well, we look at the distance of our iterate at step k+1 and the optimal value of our X and the difference of the two at the iterate before.
+ So how far are we away from the optimal solution at step k and at step k+1?
+ And at step k+1, we're guaranteed to be closer to the solution because this quantity here is guaranteed to be smaller than one.
+ But how much smaller than one? Well, that depends a lot on the condition number.
+ In particular, this condition number kappa of Q, well, it's at least one.
+ That is the case if the largest eigenvalue and the smallest eigenvalue are the same, then the largest divided by the smallest is one.
+ And then you have the case where you have here k of Q is one minus one is zero.
+ So you have the fact that your solution at step k+1 minus the optimum is smaller equals zero, which means you have converged.
+ You are at the optimum. So within one step, you will converge if the condition number is one.
+ That's, of course, very powerful, but the condition number being one, that is the simplest type of function where the maximum and the minimum eigenvalue is the same.
+ So if you then have, on the other hand, a case where the maximum eigenvalue is very large and the minimum eigenvalue is very small
+ and your condition number is very large, then you have a large.
+ Then this green box here, this factor is a large number minus one divided by the same large number plus one, which is still smaller than one.
+ But ever so slightly smaller than one. And so your convergence can be very slow.
+ The theoretical result that we've just seen also very much shows in practice.
+ So here we have two quadratic loss functions, one with condition number one and one with condition number nine.
+ The one on the left here has a dependence that is the same on both dimensions, x1 and x2.
+ The eigenvalues in both directions are the same and we have these perfectly circular level sets.
+ In contrast, on the right side, we have a curvature that is much larger in this dimension than in this dimension.
+ And because of that, the eigenvalues are also different.
+ We have these level sets that are very elongated. And in that case, gradient descent actually does not work very well.
+ So we see here the gradient descent just takes a single step to go to the optimum because the condition number is one in accordance with the theory that we saw before.
+ But in this right side, we see this zigzagging.
+ The first step is in this direction rather than in this direction where you would like to go.
+ And well, that is the case because gradient direction is just orthogonal to the level set.
+ And well, we're doing the zigzagging because of the difference in curvature.
+ There is a larger curvature in this direction.
+ And that's why we're doing the zigzagging and are not going directly to the optimal.
+ So this was just an example with a condition number of nine and one.
+ And well, here we see a plot that looks at all kinds of different condition numbers.
+ So again, if we have condition number one, then we take one step.
+ But if we have something like a condition number of 100, then well, we get about, well, more than 10,000 steps for this really simple quadratic loss function.
+ And the only complication here is that, well, some dimension is much more curved than another dimension.
+ So these ellipses are very elongated, but it's still a quadratic loss function.
+ So far, far, far easier than the types of loss surfaces that we see in deep learning.
+ And nevertheless, gradient descent actually needs more than 10,000 steps in this function.
+ Unfortunately, ill-conditioned problems are actually quite numerous.
+ And well, the class of ill-conditioned problems definitely includes all kinds of deep learning problems.
+ Why is that the case? Well, in deep learning, some dimensions are much more important than others.
+ And then typically our largest eigenvalue is much larger than our smallest eigenvalue.
+ And well, this ill-conditioning, as we just saw, causes this typical zigzag behavior. And well, it is actually the biggest problem for gradient methods in practice is to get around these condition number issues.
+ And what we'll see now in the remainder of the video is two methods for actually alleviating this zigzag behavior.
+ And these methods I'll just introduce again on this quadratic problem.
+ But this shall be a primer for deep learning later on, stochastic gradient descent, where we will see actually exactly the momentum method and adaptive gradient methods that are actually using preconditioning.
+ All right. So the momentum method basically adds an extrapolation step to the current gradient step, and that's best visualized in the picture.
+ So we have our current iterate here and we have our current gradient step.
+ But then we also look at where were we before and how did we get to our current iterate and we actually add an extrapolation step along this direction to our current gradient step.
+ So looking at this in terms of formulas, our next iterate is defined as our current iterate minus our alpha times the gradient.
+ So that's just the standard gradient descent. And this part here is our extrapolation step.
+ And there is another factor in front of that. That's a beta. And so this beta is smaller than one, which means that, well, we're still looking at this direction of this extrapolation step, but we're not going quite as far in that direction as we went before.
+ And just to be crystal clear, so this gradient step and this extrapolation step here are being added in order to yield this new direction that we're taking in order to get to our next iterate.
+ XK plus one. So you can take this formula here and rewrite it in this form, which shows you nicely the dependence on all the previous gradients.
+ So you depend on your current gradient because this here is a sum from I equals zero to K. And if you set I to K, then you have a beta to the power of K minus K. So beta to the power of zero is one.
+ So that's your current gradient step. And you depend on that with a multiplier of one. And you depend on previous gradient steps in a manner that is an exponential dampening over time.
+ So the gradient that you saw 1000 steps ago, you will still take into account, but only multiplied by a beta to the power of 1000. And for this beta, it's a number smaller than one.
+ And so typically, well, if it's a long time in the past, then you almost don't consider it at all.
+ So that's momentum. And the nice thing about momentum again for this quadratic function is that you can actually prove again this contraction rate to be better than the contraction rate of standard gradient descent without momentum.
+ And in particular, we have the same formula as before. So the distance to the optimum for iterate K and iterate K plus one and the factor here in the middle.
+ Now that differs in that we have a square root here of the condition number minus one in the numerator and the condition number plus one in the denominator.
+ So the square root makes this overall term here smaller and therefore improves our convergence. And looking at this graphically, we can first see for all kinds of different condition numbers.
+ Here we have the plot from before for standard gradient descent, and here we have the plot for momentum. So the dependence is much weaker on the condition number, but still, well, if you have a large condition number of 100, then we would still need over 1000 steps.
+ And visually, well, the zigzagging is worse in this case here with gradient descent than it is with momentum, but there's still some zigzagging that is still there.
+ All right, so that is momentum in a nutshell.
+ The other possible way of getting around air conditioning that we will look at is called preconditioning.
+ So what is preconditioning? Well, we'll take a matrix D sub K and we will pre-multiply our gradient by this matrix.
+ So that will give us this update here, which is basically like the standard gradient descent update, except that we pre-multiply our gradient with this D sub K.
+ And this D sub K is positive definite and symmetric.
+ So it's important to note that following this precondition step actually still yields a cost descent method as long as your learning rate alpha is small enough.
+ So if we have our standard gradient step here and then we have our preconditioned gradient step there, then the angle between these two is less than 90 degrees.
+ And that means as long as our step size is small enough, we move downhill.
+ And actually, this is not only just a cost descent method, but sometimes we can actually also get dramatically improved convergence by following this preconditioning matrix.
+ So now let's actually have a look at this preconditioning approach applied to the quadratic function, and we'll actually analyze the convergence rate of this approach.
+ And the main idea here is that by preconditioning, we'll actually try to modify the effective condition number of the function that we're optimizing.
+ So we're still in this quadratic function in X, and all this is just the formula for a standard preconditioning approach where we pre-multiply the gradient by this preconditioner D sub K.
+ And what we'll do now is we'll actually define a new function. It's a function of Y, which is defined in terms of this original quadratic function here.
+ But we'll look at not F of X, but F of our square root of our preconditioner times Y. So we'll have X equals our square root of the preconditioner times Y.
+ And we'll simply plug that in here and the transpose there in order to get these parts.
+ And then what we'll actually do is we'll look at it like this and see that, well, this is now actually just another quadratic function.
+ So we could call this here Q prime. And so then this is just another quadratic function of Y.
+ And what we'll do is we'll interpret running the preconditioned gradient descent in X as running gradient descent without preconditioning in Y.
+ So we'll have this standard gradient descent step in Y. And that actually reflects doing a preconditioned gradient descent step in X.
+ So if we have a look at this here, then, well, now the convergence rate of this standard gradient descent depends all on this condition number of Q prime, which is this term here.
+ And so all we're trying to do now is to actually improve, minimize this condition number of this matrix.
+ Now, how can we minimize the condition number of this matrix?
+ Well, we can actually just set our preconditioner to be the inverse of the Hessian matrix.
+ And if we do that, then this here just becomes kappa of the identity matrix is one.
+ And then actually gradient descent for a quadratic function with a condition number of one, as we saw before, will actually converge in a single step.
+ So the magic here is that, well, of course, it's a quadratic function and we can actually just take the Hessian matrix and we can compute the inverse thereof.
+ But if we do that and we precondition this gradient descent step here in X by a preconditioning matrix that is just the inverse of the Hessian,
+ then we can reinterpret this as running standard gradient descent on this modified function here.
+ And there the condition number is just one.
+ And so we can show that it just converges in a single step.
+ And that is not just theory, but that also happens in practice.
+ So we just have a preconditioning with the inverse Hessian and converge in a single step also for your condition problems.
+ And in fact, well, this is just exactly Newton's method.
+ For those of you who've seen that before in linear algebra or course in numerical methods,
+ Newton's method just is a gradient descent method with a preconditioner of the inverse Hessian.
+ All right. That brings us to the end of this video.
+ And as always, I'd like to leave you with some questions to activate the material for yourself.
+ And I'd encourage you to pause the video here and I'll see you in the next one.
+ Thank you.

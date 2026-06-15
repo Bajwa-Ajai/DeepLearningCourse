@@ -1,0 +1,1044 @@
+In this video, we'll discuss some methods for making hyperparameter optimization faster.
+This is very important in the context of deep learning, since deep neural nets often take a long time to train.
+For example, if your neural net trains for a day, then black box optimization would easily take on the order of a few months.
+And we of course need to have more efficient methods than that.
+So, let's dive right in.
+Beyond black box optimization methods for hyperparameter optimization.
+Here, we will discuss three different speed-up techniques for black box hyperparameter optimization.
+Namely, meta-learning across datasets, extrapolation of learning curves, and multi-fidelity optimization.
+Now, for the first two, I only have one slide each, because they're interesting, but also somewhat beyond the scope of the course.
+Multi-fidelity optimization, on the other hand, is what I'm going to focus on,
+because it is what currently provides the most effective hyperparameter optimization methods in practice.
+And one thing I would really like you to take away from this week is how to use these multi-fidelity optimization methods.
+So, the first speed-up technique is meta-learning across datasets.
+Now, meta-learning is the field of study that tackles learning about learning methods.
+This can take different ways, shapes, and forms.
+For example, you can learn and optimize about the performance of learning methods based on data.
+So, you use data in order to learn about the performance of learning methods and optimize their performance.
+So, if you've run Atom often enough, for example, you kind of know what types of learning rates are useful for Atom.
+And this sort of knowledge that humans build up, you can also think of building up a probabilistic model based on that data.
+And then you can actually come up with the right hyperparameter settings very quickly for a new dataset.
+So, that's one type of meta-learning.
+Another type of meta-learning is to actually generate entirely new learning methods from scratch.
+So, that's super exciting, but it's not actually that relevant for hyperparameter optimization here.
+And the third type of meta-learning is to learn to transfer knowledge across tasks and domains.
+So, that's also a really interesting field of study, but also not that important for hyperparameter optimization.
+That's more interesting for pre-training.
+So, for learning initial weights of our neural networks across different tasks that we can then fine-tune on a new dataset.
+In terms of meta-learning for hyperparameter optimization, there's actually quite a lot of work dating back all the way to 2013.
+Most of these methods actually learn a single model across datasets.
+So, that means they integrate performance data, such as how well did each of my different hyperparameter settings perform on each of my different datasets in the past.
+And then, given a new dataset, they can quickly transfer from the information learned from these previous datasets to the new dataset.
+A simpler approach is to learn to initialize the hyperparameters to values that worked well on previous datasets.
+So, this doesn't actually learn a single model across datasets, but it merely learns to check which hyperparameter settings worked well in the past on similar datasets.
+And then, on my current dataset, actually initialize with those hyperparameters that are likely to work well for datasets like this new one.
+And this simpler approach actually has the advantage that it works very well for high-dimensional hyperparameter spaces, where the model-based approach might not actually work as well.
+We, for example, used this in order to build AutoSKLearn, which had a design space of over 100 different hyperparameters that chose the algorithm to use out of scikit-learn and its hyperparameter settings.
+And basically, for a new dataset, we look at from a set of previous datasets what are similar datasets and what hyperparameter settings worked well for those, and those are the ones that we initialize with.
+And this is already an approach that works very well.
+And if you use this type of meta-learning, then you can easily reduce the time for hyperparameter optimization from maybe 100 functional evaluations to two or three.
+So, if you have good metadata available, then meta-learning is definitely a very nice speed-up technique for hyperparameter optimization.
+The second speed-up technique for hyperparameter optimization is to extrapolate learning curves.
+So, let's have a look at typical learning curves of neural networks.
+Here we have the number of epochs, and here we have the accuracy.
+And, of course, what we want from our learning curves is to go up quickly and then kind of converge to something good.
+If you use the wrong hyperparameter settings, though, then you can easily get performances like this or just wiggling down here.
+And that is something that we would just want to get rid of and not actually have to wait all the time until, well, here epochs 300 or so to get this performance value back.
+And that's what black box spacing optimization would do.
+It would just run for it's a lot of time or a lot of number of epochs and then give us an accuracy that's just horrendous.
+For cases like that, we would rather want to run this learning curve for short initial time here and then say,
+Eh, this does not look like it's going to achieve a performance that's as good as the best one that I've seen so far up here.
+So, I will actually just terminate this early and move on and use the time better for evaluating other learning curves.
+And if you do that, then you can also easily save quite a lot of time and you can do that actually for all kinds of different methods.
+So I'm ranging from Gaussian processes to even random search.
+You can do extrapolations of learning curves like this and then save some time by a predictive termination criterion that was, for example, introduced in this work.
+But let's now move to the currently most robust and most effective way of speeding up black box hyperparameter optimization.
+And that is multi fidelity optimization.
+So multi fidelity optimization, in a nutshell, uses cheap proxies of the expensive black box function in order to speed up the search
+and to basically rule out poor hyperparameter settings cheaply and then focus on the better hyperparameter settings using the actual expensive black box function.
+So there are various ways in which we can do this, in which we can define these cheap proxies.
+So if we have iterative machine learning algorithms, then we can have a cheap proxy by running this algorithm for less time and stopping runs early.
+If we have k-fold cross validation, then we can run some configurations only for one or a few folds and reject the poor ones if they do poorly in a few folds.
+And if we have large data sets, then we can run some configurations on smaller data sets and quickly rule out the bad models based on these subsets of the data.
+So there are various different ways to define these cheap proxies, and there are many others that we could think of, such as running shallower neural networks,
+running leaner neural networks that are not as wide, running neural networks with a lower resolution of the images, and so on.
+And well, here we have an example of how this can be really useful in this case here for running on smaller data sets.
+So the example is for optimizing a support vector machine on the MNIST data set.
+So on the right here, we have the response surface for the original MNIST data set, 50,000 data points.
+Then here we have a quarter of the data.
+Here we have a sixteenth of the data, and here we only have 128 of the data.
+So this here is only based on 400 data points roughly.
+And we see qualitatively that the response surface actually looks quite similar in this case.
+And in this case, we can definitely see that this whole area here, that all of these hyperparameter configurations are really poor.
+Well, they're also really poor here.
+So we can basically rule out a lot of hyperparameter settings already based on this very cheap function evaluations over here.
+Why are they so very cheap?
+Well, they're based on only 400 data points, 128 of the original data and support vector machines.
+They actually scale super linearly.
+So these function evaluations over here actually cost less than one ten thousandth of the cost of a function evaluation over here.
+So we can do ten thousandth function evaluations over here for the cost of one function evaluation over here.
+So we can invest substantial number of samples in order to figure out what's good for this cheap proxy.
+And then we'll use these intermediate proxies in order to not risk too much missing the best hyperparameter settings for the most expensive black box function.
+So we can basically gradually increase the complexity for the good hyperparameter settings.
+And one way that we can exploit this is by actually using Bayesian optimization and fitting a function that now takes as input not only a configuration,
+but also the fidelity that we used in order to evaluate this configuration.
+And then actually have the model pick both the configuration and the fidelity to evaluate this on.
+And in fact, that's what we've done in this work here.
+And that actually did achieve one thousandth full speed ups for optimizing support vector machines on MNIST.
+And that is because, well, there is a strong correlation here across different fidelities and the runs on the cheapest fidelity,
+the subset are much, much, much cheaper than the runs on the highest fidelity.
+So we can rule out all the bad, not all the bad, but most of the bad hyperparameter settings very cheaply.
+So that's one type of approach.
+And there is actually various different versions of this.
+And typically these actually are all based on Gaussian processes.
+And unfortunately, they are fairly brittle.
+So they have worked in this one case very nicely and also worked in other cases.
+But sometimes they have issues because they need to actually fit this model.
+They rely on being able to actually build a model that extrapolates over the fidelity.
+So you want to be able to predict what's going to be good with this fidelity without ever having run it or with having run one evaluation there.
+And while those predictive models may or may not work well, and that depends on the algorithm and the data set at hand.
+Now, a cheaper and less brittle approach is actually given by these two algorithms, successive halving and hyperband.
+In fact, the successive halving algorithm is basically visualized here.
+It starts by sampling configurations uniformly at random for the lowest fidelity.
+So basically to random search for this fidelity here.
+And in fact, all these white X's here are uniform random samples.
+So this is successive halving.
+And then the algorithm works by dropping the worst half or worst two thirds, depending on a hyperparameter.
+In this case here, we drop the worst two thirds and keep the best third and then move the best of these to the next fidelity level.
+Then again, we take the top third, namely these here, move them to the next fidelity and take the top third, move it to the next fidelity.
+And we have paid relatively little cost.
+We only have one evaluation at the top fidelity.
+We have three evaluations at the second most fidelity.
+And we have quite a lot of evaluations at this lowest fidelity, in this case here, 27.
+But these are very cheap compared to the ones on the highest fidelity.
+So this here is an example of successive halving for a budget fidelity defined in terms of the data set size.
+Here's another example of successive halving with a wall clock time budget.
+So here we have different learning curves for the different hyperparameters.
+And basically what successive halving does here, it runs all the different hyperparameter settings for the first budget.
+It throws away the worst ones, so it terminates these here and extends the other ones.
+Then doubles the budget, goes to here and drops the worst half, doubles the budget, drops the worst half and doubles the budget.
+And only has to pay the full cost, the full wall clock time for these two best configurations.
+Now one potential issue with successive halving is that learning curves could cross.
+So you could have the case that the worst configuration that you rolled out here actually in the end does better.
+That is a hypothetical possibility.
+And in order to guard against that, the hyperband approach actually wraps around the successive halving approach
+by starting successive halving with different definitions of the lowest budget.
+So here is the original successive halving that we saw on the previous slide here.
+So this has the lowest type of low fidelity.
+Then you start it again where this is the lowest fidelity.
+Then start it again where this is the lowest fidelity.
+And then you start it again where this is the lowest fidelity, this here being the most expensive fidelity.
+So this part here, well that's actually just random search.
+And well because you spend in this case here a quarter of the time just running random search,
+you have a relatively trivial provable quality that you're not going to be more than four times slower than random search.
+Whereas if you just ran only the successive halving and you have this green case here
+where this crossing of the learning curves actually leads to the case where you're dropping the best hyperparameter setting early,
+in this case you could run this for an infinite amount of time and this would still actually not converge.
+So in that case, in that sense, the guarantee that you can get from Hyperband is actually still meaningful
+that well you're at least not going to be more than a factor of four slower than random search.
+In practice, however, you very often have strong correlations and these insensations of successive halving
+that start with a pretty aggressive lowest fidelity actually tend to work best.
+So the unfortunate thing about successive halving and Hyperband, however, is that well they're purely based on random search.
+And so they're not at all looking at the history.
+They're not at all looking at which hyperparameter settings were competitive in the past.
+And well, that's why we actually combined this with Bayesian optimization in this algorithm called BOB,
+B-O-H-B, Bayesian optimization, Hyperband.
+So this is a really simple combination of Bayesian optimization and Hyperband.
+And it basically works by running Bayesian optimization for selecting the configurations and doing so by a variant of TPE
+and then using exactly the same Hyperband algorithm that we just saw for selecting the budgets for these.
+So this then recovers the advantages from both Bayesian optimization and Hyperband.
+And Hyperband in particular has a lot of advantages, namely it's very scalable.
+It gives us strong anytime performance due to the Hyperband component and the smart scheduling of the budgets.
+It's very robust and efficient.
+And well, what the Bayesian optimization part gives us is that it also does well with larger budgets,
+whereas the success of having a Hyperband algorithm, they get us good anytime performance,
+but not necessarily the strong performance with larger budgets.
+And well, this is also BSD licensed and freely available at this URL.
+So I encourage you to try this out.
+But of course, here's a disclaimer.
+I'm a co-author of this paper, so of course I'm biased.
+Nevertheless, you could give it a try.
+And here's some more empirical data to show how Bayesian optimization and Hyperband and Bob relate to each other.
+So first here we have random search versus TPE, Bayesian optimization variant.
+And we see that in the beginning of the search here,
+there is no speed up whatsoever of Bayesian optimization over random search.
+And this is not surprising at all because Bayesian optimization first needs to actually get some samples of the space
+in order to actually build its model and then figure out which parts of the space are useful and which are not useful.
+And then in the end, actually it has a better gradient here and gets much faster to the optimum than random search.
+And so in the end here, we have this tenfold speed up already, whereas in the beginning we had none.
+Now Hyperband is the exact opposite.
+So in the beginning, it has this large speed up because of its multi-fidelity optimization.
+But in the end, actually the speed up is quite small,
+partly because it has a lot of overhead by running random search for a substantial part of its runtime.
+But mostly because, well, there's just no greediness.
+It's not exploiting the fact that it has seen good configurations and bad configurations and then sample more in the good areas of the space.
+No, it just keeps on sampling at random.
+And therefore, the speed up actually marginalizes in the end.
+And then Bayesian optimization then achieves the best of both worlds.
+So in the beginning, it is actually exactly Hyperband.
+And then at some point when there are enough points evaluated at a fidelity in order to build a model,
+then it starts to build a model and the Bob part here starts to deviate from the Hyperband part.
+And in the end, we have this fiftyfold speed up over random search.
+All right, that gets us to the end of this video.
+And as always, I have some questions for you to think about to activate the material.
+So I encourage you to pause the video here and I'll see you in the next video.
+Thank you.
+Hello and welcome back to the deep learning course.
+So far in this course we've seen many different deep learning methods with different magic
+constants and you may have been wondering how you should set all of them in practice.
+Now that's what we'll discuss in this week's lecture on hyperparameter optimization, short
+HPO.
+In this first video we'll discuss the hyperparameter optimization problem in deep learning and
+discuss the various different hyperparameters that you might encounter.
+Let's dive right in.
+Hyperparameter optimization in deep learning.
+To start our discussion of hyperparameter optimization, or short HPO, in deep learning,
+here are a few of the hyperparameters that we need to select in order to apply deep learning.
+This includes various different types of hyperparameters.
+First they are hyperparameters of the architecture.
+So even if you have a fixed type of architecture like this one, where you first have a set
+of convolutional layers, followed by a set of fully connected layers, then you still
+have to select how many of these convolutional layers you're going to have, how many of these
+fully connected layers you have, and for the convolutional layers the kernel sizes and
+for the fully connected layers the number of units per layer.
+And then there's also many different hyperparameters in the training pipeline concerning optimization
+and regularization.
+So regarding optimization, you can choose between different SGD variants, such as standard
+SGD or Atom or RMSProp, and you have to set the learning rate, or in general the learning
+rate schedule, and then whether to use momentum or not, and if you use momentum, then you
+have to set the momentum hyperparameter, and then the batch size is also very important
+for optimization.
+And finally, for the regularization part, there is hyperparameters such as dropout,
+dropout rates at the various different layers, weight decay, data augmentation, and so on.
+And so all in all you easily end up with something like 20 to 50 design decisions that you need
+to make in order to actually apply deep learning.
+Let's now have a quick look at the formal definition of the hyperparameter optimization
+problem.
+We'll denote the hyperparameters of a machine learning algorithm by boldface theta.
+And we use boldface here to denote that we are dealing with a vector, and the domain
+of the hyperparameters will be capital theta.
+So that's also a boldface because it's a vector of domains, one for each of the hyperparameters.
+Then we'll have a data set that we'll denote here with D subopt, and we'll split that
+into a training and a validation set.
+And of course there is also a test part, but that is not being looked at during the optimization
+process itself, only afterwards for evaluation purposes.
+We'll also use this notation here, where we have a loss function that depends on the
+algorithm A running with hyperparameters theta.
+So we denote this by A sub theta here, and we train this on the training portion of the
+data and evaluate this on the validation set.
+And the hyperparameter optimization problem is then simply to find a hyperparameter setting
+theta star that minimizes this loss function.
+There are different types of hyperparameters that we can consider.
+Firstly, there are numerical hyperparameters.
+So this includes continuous hyperparameters, such as the learning rate, and integer hyperparameters,
+such as the number of layers.
+And secondly, there are also categorical hyperparameters.
+This includes the special case of Boolean hyperparameters.
+For example, do we turn on or off dropout?
+And if you turn it on, then you have to set the dropout rate.
+And it also includes the general case of categorical hyperparameters, where you have more than
+two options, but still a finite domain.
+So finite domain, there's no order.
+And in the general case, you have more than two options.
+So this can include, for example, the choice of optimizer, such as RMSProp or Adam or SGD.
+And you could think of encoding categorical hyperparameters, such as the one I just mentioned,
+with three different options, as the value 1, 2, 3, and make it an integer hyperparameter.
+But that encoding would implicitly assume that hyperparameter setting 1 is closer to
+hyperparameter setting 2, then hyperparameter setting 1 is to hyperparameter setting 3.
+And that's what we don't want to assume in these categorical hyperparameters, because,
+well, in these categorical hyperparameters, there is no order between our different choices.
+And so we want the distance from 1 to 2 to be the same as the distance from 1 to 3, a priori.
+And so that's why we shouldn't actually encode this as an integer hyperparameter if it's
+truly a categorical one.
+Now there's also these so-called conditional hyperparameters.
+Those are hyperparameters that are only active if some other hyperparameters take on certain values.
+So one example we just mentioned is the dropout hyperparameter, which is so that the rate
+of dropout, which is only relevant if dropout is actually being used.
+Another example could be the weight initialization for layer k.
+And that is only active if there are actually at least k layers.
+So if the hyperparameters that governs the number of layer is set to at least k.
+Likewise, the dropout rate is not important if dropout is actually turned off.
+So we call these hyperparameters conditional with parent hyperparameters theta prime.
+And you could, of course, always choose to ignore this conditionality.
+But if you exploit it, then this can actually simplify the problem a lot because the effective
+dimensionality of your optimization space becomes much smaller through exploiting this
+conditionality.
+One important property in hyperparameter optimization is that different hyperparameters naturally
+lay on different scales.
+For example, the learning rate naturally lays on a logarithmic scale.
+So for example, if you have a lower bound of 10 to the minus 5 and an upper bound of
+10 to the 0, then you would naturally discretize this learning rate to this 10 to the minus
+5, 10 to the minus 4, 10 to the minus 3, 10 to the minus 2, 10 to the minus 1, 10 to the
+0, rather than something like 10 to the minus 5, 0.2, 0.4, 0.6, 0.8, and 1, which you would
+do if you treated this on a uniform scale.
+So we don't want to do this, but we want to do this.
+We want to actually discretize this uniformly on a log scale.
+So a good rule of thumb is that you would want to transform the space such that you
+would want to sample uniformly from the transformed space.
+For the learning rate, you can achieve this by looking at this log learning rate.
+In this log learning rate, we can then sample uniformly from this interval minus 5, 0.
+And then what we get for the learning rate is just 10 to the power of this log learning
+rate, and that gives us a space that we would actually discretize into those values up here.
+Alright, that brings us to the end of this video, and as always, I'd like to leave you
+with some questions, so I encourage you to pause the video and think about them to activate
+the material.
+Thank you, and I'll see you in the next video.
+In this video, we'll discuss special speed-up techniques for architectural hyperparameters
+that are studied in the field of neural architecture search.
+Let's dive right in.
+Special techniques for optimizing architectural hyperparameters.
+I would like to start this video by relating the field of neural architecture search, short
+NAS, to the field of hyperparameter optimization, short HPO, that we've been discussing throughout
+this lecture.
+So neural architecture search aims to automatically optimize architectural choices, just like hyperparameter
+optimization optimizes any type of choices.
+And while since the architectural choices are choices that HPO can tackle, NAS is actually
+a special case of HPO.
+And all of the methods, therefore, that we discussed for HPO actually apply for NAS directly.
+So anything from multi-fidelity optimization, prior-based optimization, so we could have
+priors over neural architectures.
+We could do transfer learning across neural architectures, et cetera.
+But what makes NAS special is that there are special speed-up techniques that only apply
+to architectural hyperparameters.
+For example, you can share weights of different neural architectures, and you can inherit
+weights from one neural architecture to another one.
+And these concepts just wouldn't apply like that to the space of hyperparameters.
+And because neural architectures are so important for deep learning, NAS is actually very heavily
+researched in the deep learning community.
+And there are over 2,000 papers that address neural architecture search.
+And despite the fact that NAS is the subset of HPO in terms of the problem formulation,
+there are all these special speed-up techniques for NAS, and that makes NAS a much more heavily
+researched field than the rest of HPO.
+HPO is important, but it's sort of seen to many people as a nuisance problem, whereas
+coming up with a neural architecture, that is something that a lot of deep learners care
+about.
+The first type of speed-up technique for neural architecture search I would like to discuss
+is the sharing of weights in a so-called one-shot model, or also called a super network.
+So a super net, visualized here, is a hypergraph in which there are multiple edges going from
+one node to another node, and each of these edges denotes one of a possible set of operations.
+And the nodes in this graph denote sort of latent states, tensors.
+And the operation candidates, they just tell us what happens in between these tensors.
+So you could have, for example, operations like 3x3 convolutions or 5x5 convolutions,
+etc.
+And then each of the possible architectures is going to be a sub-network of the super
+network.
+And the weights are shared between the different architectures, so for each of these operation
+candidates, there is going to be a tensor of weights, and that is going to be the same
+for all of the architectures that actually have this particular edge.
+And this then allows us to only train a single model, the super net, and thereby drastically
+reduce the search costs.
+So we train a single model, and we just evaluate a path in this model.
+A very popular algorithm that exploits the sharing of weights in a one-shot model is
+the so-called DARTs algorithm.
+DARTs stands for Differential Architecture Search, and what it does is it uses a one-shot
+model, and then in the one-shot model, for each of the operators, it associates with
+it a continuous architectural weight alpha.
+So in this image here, again, we have node 0 and node 1, and there are three operators
+connecting the node.
+So there are three edges, the red, the blue, and the green edge going from 0 to 1, and
+Each of them stands for an operator, and each of them is associated with an architectural
+weight alpha, and these alphas are then actually optimized to start from the uniform distribution
+and in the end, actually give more weight to some of the operators than to others.
+What happens with these weights in the end?
+So how do you compute the latent states in a node, given the latent state in the node
+before?
+So basically, each of these operators acts on the latent state and gives you a new latent
+state, and the alphas are simply giving you weights for the outputs of the respective
+operators, and this is nothing else than a softmax, and you do that, so you compute the
+result of each of the operators, and you multiply it with its softmax weight, and then you sum
+over that, and if you have multiple incoming edges, here is this node 2, then you sum over
+the edges that come from the various preceding nodes.
+So the cool thing is that these alphas, they are actually continuous, and so we can actually
+optimize them with gradient descent, so we can use gradient descent to optimize over
+this discrete set of different architectures.
+Now, of course, gradient descent will not yield something that is discretized, but it
+gives us these different weights that are continuous, and in the end, we actually want
+a discretized architecture, because, well, we don't want to have this very large architecture
+that has to store, that has to actually compute all of these operators going from node 0 to
+node 1, but we rather want a discretized architecture, and so for that, basically,
+in a rough approximation, darts take the maximum of each of the alphas for each of the connections.
+How does darts do this optimization?
+So going from the uniform distribution to the optimized distribution, well, that is
+a bi-level optimization problem, so it's trying to find the alpha such that the optimized
+weights for alpha optimize with respect to the training loss.
+Actually, when you use these optimized weights, then you get the minimum validation loss.
+So standard bi-level optimization, just like for gradient-based hyperparameter optimization,
+and this, like for gradient-based hyperparameter optimization, can be used by alternating SGD,
+alternating between the architectural parameters and the weights.
+So in a nutshell, in the first order darts algorithm, you simply update your one-shot
+weights, so the weights of this one-shot model, by doing a gradient step on the training loss,
+and then you update the architectural parameters alpha by doing a gradient step on the validation loss.
+And then in the end, you return the arc marks for each edge in order to return a discretized architecture.
+So note again the similarity to gradient-based HPO here.
+It's the same type of alternating SGD algorithm that we saw there, and like there, we actually
+don't have a guarantee that this alternating SGD actually converges.
+However, in practice, this optimization is actually not so much the problem in darts
+that tends to work quite well, but there is a bigger problem in this final discretization.
+And there are also problems in the size of the one-shot model that just requires quite
+a bit of memory.
+So if your one-shot model is much larger than the final architectures that you want to search,
+then that makes it problematic to actually really find some architecture that you want
+to use in the end.
+And one solution for that problem is weight entanglement.
+Now this weight entanglement, that actually reduces the memory cost of the supernet by
+reusing weights.
+Reusing weights not only between architectures that share the same operation in the supernet,
+so that we saw before, different architectures that would share an edge also share the weights
+of that edge.
+But here in weight entanglement, you also share weights between operations.
+I think this is easiest to understand using an image here.
+So in this image here, we have actually the entangled weights of three different operators,
+a 7x7 convolution, a 5x5 convolution, and a 3x3 convolution.
+And all of these are just represented in these 49 different weights.
+So this is the 7x7 convolution.
+And there's a 5x5 convolution, that's the inner 5x5 weights, and there's a 3x3 convolution.
+And all of these weights are just shared between each other.
+And the final operation then can also be computed by only touching each of these weights once.
+So these outer weights here, they're just being multiplied by this alpha 1.
+The weights in here, they're multiplied by this alpha 2 and alpha 1.
+And the innermost weights, they're multiplied with alpha 1, alpha 2, and alpha 3.
+So in this case here, the largest subnetwork is the one where you actually apply a 7x7
+convolution.
+And the computational complexity of this larger subnetwork in terms of both memory and time
+is actually the same as the one of the supernet, because, well, we need to store the 7x7 matrix
+here.
+And the computation also touches each of the elements of the 7x7 matrix once.
+So the nice thing about this weight entanglement is that this doesn't just work for entangling
+the weights of convolutions of different sizes, but you can also entangle the weights of architectures
+of different depth or width.
+So for example, if you have an architecture that is two layers deep and one that is three
+layers deep, then the weights of the two-layer architecture can be also the weights of the
+first two layers of the three-layer architecture, and you can share those weights.
+Likewise, in terms of width, if you have transformers of different embedding sizes, then the prefix
+of the large embedding size could just be the embedding of the lower size.
+So you can actually search over the depth and the width of these neural networks and
+also sizes of the convolutions all in a weight entangled space.
+And in this weight entangled space, the largest sub-architecture is actually identical to
+the supernet.
+So the computational complexity of operating in these architectures can then actually be
+relatively small, and we really have a chance of finding architectures that are sort of
+the largest we can possibly fit into our memory.
+We can directly find these with neural architecture search, where previously we could only find
+architectures that are quite a bit smaller than our maximum memory size.
+Another nice thing that we can do in architectural search spaces, and not in general hyperparameter
+optimization, is to inherit the weights from one network to another.
+So when you, for example, locally expand a network by adding a layer, then we can simply
+inherit the weights of the unchanged part and not retrain them from scratch, but just
+save that computation.
+And that actually can be done by introducing a so-called network morphism.
+So network morphisms are operators that change the network structure, but not the model function.
+So that means for every input to the neural network, you get exactly the same output as
+before, but you have a different architecture.
+And one way of doing that, for example, by adding a layer, well, you do need to make
+sure that you initialize the weights of that layer correctly, such that you actually get
+a network morphism like that.
+So in this case here, for example, you have an original model and you want to add a layer
+to this.
+Then in this particular case, you just initialize this as an identity mapping.
+And then this deeper model here actually computes exactly the same function as this original
+model here.
+And if this original model is already trained really well and you just want to now train
+a model that is a little bit deeper, then you can warm start that from this model here
+that has already trained a large part of the network really well.
+And you could then, for example, first train the blue weights a little bit and then train
+all the weights a bit more or fine tune all of them directly.
+And that typically allows you to get better performance relatively quickly.
+And these network morphisms then actually can also be used in order to do a relatively
+fast local search through the architecture space.
+And there has been some work on actually training, for example, large transformers by first training
+smaller transformers and then expanding them over time.
+And there is some evidence that this can actually be just as fast as training the large
+transformer and it has additional nice properties such as, well, getting you relatively quickly
+an idea where the performance is headed.
+And then you can also do multi-fidelity optimization in this space.
+And that is something that hasn't been done yet, but is very interesting.
+A final speed-up technique that applies only to architectural choices and not to other
+hyperparameters is the area of so-called zero-cost proxies.
+So a zero-cost proxy aims to predict the performance of an architecture at minimal cost, thus the
+name zero-cost proxy.
+And it does so, for example, by executing a single forward pass and a backward pass
+and then studying various characteristics.
+For example, the gradient of the individual weights.
+Or it can also study the variety of the outputs that you get from the forward pass from the
+different elements in the batch.
+And zero-cost proxies are a very active area of research because, of course, if you can
+predict the performance of an architecture at basically zero cost, then you can do very
+fast optimization of architectures using this proxy.
+So to end this video, I would like to briefly discuss these different speed-up techniques
+with you and put them into perspective.
+So neural architecture research really focuses quite strongly on these different directions
+of one-shot models and lately also zero-cost proxies.
+However, I would like to emphasize that really both of these types of methods are often quite
+brittle.
+So in particular, the DARTs algorithm, for example, often returns these degenerate architectures.
+For example, we have a paper that shows that for many different types of search spaces,
+it produces only skip connections.
+So pretty much the most degenerate architecture you can think of.
+And likewise, zero-cost proxies actually often don't even outperform trivial baselines.
+So for example, the number of parameters is a zero-cost proxy because you can compute
+it at basically zero cost.
+And this proxy actually correlates very strongly with performance.
+But that's sort of trivial.
+So you know that if you make your network bigger, then that often goes hand in hand
+with getting better performance.
+But that's actually not super interesting.
+And so in contrast to this, the HPO methods that we discussed throughout this lecture,
+which actually also apply to neural architecture search, they are actually typically much more
+robust.
+In particular, multi-fidelity optimization and prior-based optimization and transfer
+learning were applicable.
+So they're very robust, and they're getting ever more efficient.
+So in case of doubt, if you want to use neural architecture search within your work, typically
+those are good go-to methods.
+And only if these are really too slow for a particular application at hand, then I would
+go to look at one-shot methods.
+Of course, if you want to do research in neural architecture search, then one-shot methods
+and zero-cross proxies are also very interesting.
+And that brings us to the end of this video.
+So as always, I'd like to leave you with some questions to activate the material.
+This is also the last video of this week, and in fact, the last video of the entire
+course.
+So thank you very much for sticking with us until the end.
+Bye.
+In this video, we'll discuss a relatively recent but very promising approach to hyperparameter optimization.
+Using gradient-based optimization not only to optimize the weights of the neural network, but to also optimize the hyperparameters.
+Let's dive right in.
+Hyperparameter gradient descent.
+Let us start by writing hyperparameter optimization as a bi-level optimization problem.
+We'll denote hyperparameters by theta again, and parameters of the neural network as W.
+We'll denote by Lval, the validation loss of the network, and by Ltrain, the training loss.
+And then the optimization of theta can be written as this following bi-level optimization problem here.
+So we want to optimize the validation loss with respect to theta.
+And this depends on this W star of theta, which on the inner level is defined as the minimizer of the training loss, given this hyperparameter theta.
+So this here is the outer objective, and this here is the inner objective.
+Now this setup matches directly what happens when we train a neural network with hyperparameter setting theta.
+W star is just the result of minimizing the training loss for this neural network with this hyperparameter setting.
+So basically, while we run SGD in order to optimize W for a network with hyperparameters theta.
+So this inner problem really directly mimics a standard run of SGD.
+And the outer problem, while that mimics the loop of optimizing the hyperparameters theta,
+given that the parameters of the network are set as the best response function to the hyperparameters theta.
+So that's our bi-level formulation of the hyperparameter optimization problem.
+And then we can actually think of getting gradients for our hyperparameters by actually trying to back propagate through this entire optimization process here.
+So this W star here that in practice is being approximated by running SGD.
+And if you can write the computation that happens in SGD as a computational graph,
+and then back propagate through that in order to see what would happen if we change theta a little bit.
+What would happen in the W star of theta?
+And what would the combined effect of this change of theta and the change of W star of theta be on the validation loss?
+And that is going to be our gradient of the validation loss with respect to theta.
+So we back propagate through the entire optimization of the neural network.
+And that at first glance sounds really strange.
+SGD is something that actually runs for many, many steps.
+But well, if you write it as a computational graph,
+then actually just executing SGD is basically just a forward pass.
+And the backward pass through this computation isn't actually any longer than the forward pass.
+So we can actually get these gradients just for the same cost as a forward evaluation.
+So for the same cost, we have to pay in order to compute our W star of theta.
+We can also pay that same cost again and get our gradients with respect to theta of this computation.
+And that is an extremely powerful.
+So just for twice the cost, we can get gradients with respect to all our hyperparameters,
+no matter how many hyperparameters we have.
+So that actually opens up a lot of possibilities and gives a lot of freedom to include hyperparameters
+that would otherwise have been completely unwieldy,
+such as, for example, tuning a different learning rate for every layer of the neural network for every epoch.
+And that is actually something that indeed McLaurin and I do in this paper.
+And so this possibility of all of a sudden being flexible to tackle a lot of different hyperparameters
+in a gradient-based computation, that opens up a lot of doors and is very powerful.
+And as a result of that, this direction has actually become a really hot topic.
+And there's lots of recent work along these lines.
+And here are just a few references in case you're interested to read more about this.
+So one particular follow-up work that I would like to mention is that you can actually approximate
+this bi-level optimization problem by interleaving optimization steps.
+So you don't need to continue the full SGD run,
+but you can, for example, just do a single step in your hyperparameters
+and then a single step in your SGD for the parameters.
+So you do a single step of your parameters with respect to your training loss.
+So that's a single step of your inner standard SGD.
+And then you do a single step with respect to your hyperparameters with respect to the validation loss.
+And then you simply alternate these two.
+So this inner step here, just you take a training batch, you forward-prop it and backward-prop
+in order to get gradients with respect to your parameters, and you do a parameter update.
+And this here, well, you just take a batch of your validation set
+and forward-prop and backward-prop with respect to your hyperparameters.
+So it's just a different part of the computational graph,
+a different set of variables that you compute your gradients with respect to.
+And then you simply alternate these two.
+And well, in general, there is no guarantee that this will actually converge.
+But in practice, it often works surprisingly well.
+And well, now you're basically just running SGD.
+And well, at every step of SGD, you're also doing another step with respect to hyperparameters.
+So you, in total, actually take the same cost as SGD times 2.
+And in the end, you have not only optimized your parameters of the neural network,
+but you've also optimized your hyperparameters
+and have optimized the parameters as a best response function to these hyperparameters.
+So that is very powerful and just very efficient.
+And well, it's mostly exciting because this is so fast.
+It basically just promises to speed up hyperparameter optimization
+from a 10-fold or 100-fold overhead to something like a 2-fold overhead.
+And at the same time, also allow you to have a lot of different hyperparameter settings.
+So because of that, hyperparameter gradient descent is an extremely relevant
+and extremely important topic these days.
+But I still wouldn't say that it is at the point where it's really working very well
+for all kinds of different problems and all kinds of different new data sets
+and new algorithms and so on.
+All right, so that brings us to the end of this video.
+And as always, I'd like to leave you with some questions.
+And I encourage you to pause the video and think about them to activate the material.
+Thank you.
+In this video, before we get to know automated methods for hyperparameter optimization, we'll discuss how we can actually do this manually.
+This is very relevant in practice, since it is useful to be able to diagnose poor hyperparameter settings by hand.
+Manual hyperparameter optimization might be tedious when you do it a lot, but doing it a few times is very instructive and gives you a deeper understanding before you start relying on automated tools.
+So, let's dive right in.
+Manual hyperparameter optimization in deep learning.
+Let's start with some motivation for why we discuss manual HPO, if there are automated methods available for this problem.
+Firstly, I would like to emphasize that if you really want to understand deep learning methods, then you also need to understand the hyperparameters.
+For example, how these hyperparameters affect things like training and generalization error, training speed, and the memory requirements of your neural network.
+For example, let's have a look at what these hyperparameter settings here will do to these characteristics.
+So firstly, if you reduce the L2 regularization strength, then your training error, that will probably go down, while your generalization error might go up if you need the additional regularization that you just reduced.
+The training speed, that won't be affected much, but you might actually train a little bit faster, since the regularized loss function is a bit smoother than the un-regularized loss function.
+And finally, the memory requirements won't be affected at all.
+Now, if you increase the network's depth, then you will typically reduce the training error, if you're training for the same number of epochs, but your generalization error may go up or down, and that actually depends, as we'll see later.
+Training will be slower, since each forward and backward pass through the network takes longer, and your memory requirements, they increase.
+So we walked through the effects of these two hyperparameters here now, but similarly, it's instructive to go through these effects of all the other hyperparameters that you're encountering while optimizing your neural network performance.
+So, another motivation for manual tuning is that if you do this well, then this can actually be very sample efficient, and even better than automated HPO methods.
+But for that, you really need to know what you're doing, and if you become an expert at manually tuning your hyperparameters, then you can probably codify what you're doing into an automated HPO method.
+And finally, even if you just want to use automated HPO tools, then the knowledge gained through this manual experience is very helpful to help you with the various decisions for setting up automated HPO,
+such as which hyperparameters should you actually tune, which fixed values should you use for the others, and which ranges should you consider for each of the hyperparameters to be tuned.
+So let's now have a look at the classical view of how generalization error depends on the capacity of our networks.
+So if you plot the generalization error on the y-axis here and the capacity on the x-axis,
+then by changing a single hyperparameter, we typically get some sort of U-shape, like this here.
+On the left side here, we have low capacity, and the training error is usually still relatively high, while the gap between the training and validation error is relatively low here.
+So we're in the underfitting regime, where the training error is still too high.
+On the other side, we have high capacity, the training error is usually very low, but the generalization error can be large.
+And so we're in this regime, where there is a big gap, and we're overfitting.
+The optimal model capacity, well, that is the point that gives us the lowest generalization error here.
+And all this here was just a recap from a standard machine learning course.
+Now what is plotted here, that's actually an interesting point, that is the effective capacity.
+This is a function of the network's representational capacity, which is influenced a lot by the network size,
+but also by our optimization algorithm's ability to actually use that representational capacity.
+So for example, when our optimization is not working well, or when we regularize really strongly, then our model's effective capacity is lower.
+So while we just reminded ourselves of the classical view, that we get more and more overfitting as the effective capacity grows,
+the folk wisdom in deep learning is actually that bigger models are always better.
+So how does that fit together? Well, there's actually recent evidence that generalization error as a function of your effective capacity
+first decreases, then increases, and then decreases again.
+So what's plotted here is the error as a function of, in this case, the width of a neural network, of a ResNet,
+but that's actually just an example, and this paper down here by Nakiran et al. shows a lot more examples,
+also actually including a similar effect with the number of epochs used for the optimization.
+Now this critical regime here is where the model transitions from being underparameterized to overparameterized.
+So where the training error here in green just reaches close to zero, and we have just enough effective capacity to fit our data.
+From that point onwards, we're in the modern regime where actually bigger models are better,
+and up to there, we're in the classical regime where we're actually facing this bias-variance trade-off.
+Having seen these different views, I now want to talk in a bit more detail about some measures you can take against underfitting and overfitting.
+If your training set performs is poor, in other words, you're in the underfitting regime,
+then you typically want to increase your effective capacity because it's too small.
+So in order to do that, you can check the following.
+First, check your representational capacity. So is your network large enough? Is it deep enough? Is it wide enough?
+Second, you can check the optimization algorithm's ability to actually minimize this cost function.
+And then you can also check your decree of regularization.
+So are you actually regularizing your cost function too much in order to,
+and by that, actually reduce your effective capacity too much.
+And what you can then, of course, do is add more layers, add more hidden units to each layer,
+tune your optimizers, hyperparameters, especially the learning rate, etc.
+Getting this training error really low is key to being effective in deep learning.
+If your training error is only okay, that may actually not be good enough.
+If you don't actually use any regularization methods yet,
+then it should really typically go to almost zero as quickly as possible.
+Now, the other potential problem to take care of is overfitting,
+where you have strong performance on the training set, but not on the validation set.
+And there is various options to tackle overfitting.
+The first one you would usually try is to assess different ways to reduce the model's effective capacity.
+So you would do that by reducing the model size or by trying different types of regularization.
+You could actually also, because of the double descent phenomenon,
+actually increase the effective capacity.
+So this is something that one has to play with, unfortunately.
+Now, poor test set performance can, in some cases, actually also be caused by software bugs.
+This sounds really dumb, but with all the data augmentation and deep learning,
+saving models to disk and loading them again, there's actually plenty of room for bugs.
+So you should make sure that you don't have this issue.
+And one simple way of checking this is to feed your training set through your model as a validation set,
+and to make sure that when you do that, then you get the same validation error as you get training error.
+Finally, one method to improve generalization that's not actually on the algorithmic side is to simply get more data.
+In some applications, that is actually quite possible.
+So what you can do in order to assess how much performance would improve if you had more data
+is to fit your model based on different subsets of your training data,
+and then plot training and test performance as a function of the number of data points.
+So you would have the number of data points here,
+and here you would have test set performance.
+So if that actually does something like this, then, well, you know that actually getting even more data,
+well, you probably would not actually get better performance because test set performance has already flatlined before.
+However, if your test set performance is doing something like this,
+then you could actually expect that you will get better performance by getting more data.
+Now these considerations lead us to a practical approach against underfitting and overfitting that works as follows.
+So first, you make sure that you can fit your training data well.
+That's the most important thing to start with.
+You don't worry at all about overfitting at this stage,
+because if you can't even get your training error down, then you'll also have poor test performance
+if at training time you don't actually use a lot of regularization yet.
+And in this stage, you can actually use a small subset of the data so that this step doesn't take too much time.
+Importantly, you can actually tune most of your optimization hyperparameters already at this stage
+without ever looking at the validation set, because, well, during training, you only look at getting the training loss down.
+And if you actually don't even do that, then, well, you actually need to change your optimization pipeline.
+So in particular, your learning rate, you can pretty much tune on this training loss.
+And then afterwards, once you actually can effectively get your training error to zero, then you can combat overfitting.
+So in this stage, you can assess how the model reacts to larger subsets of your data,
+you can monitor both training and validation performance,
+and you can play with different regularizations and the model size.
+And at this stage, you have to wait until this stage to optimize your regularization hyperparameters.
+Those wouldn't make any sense to optimize in this stage here, because you're not actually looking at your validation score yet.
+And you're not looking at overfitting and at regularization and so on.
+So note that in all of this, the learning rate is really important.
+It's typically the most important hyperparameter, and whenever you change some other hyperparameters,
+then it's good to check whether you should also update your learning rate again.
+Since the learning rate is the most important hyperparameter in deep learning, let's talk about it in a little bit more detail.
+So the learning rate controls the effective capacity of the model, but it does so in a fairly complex way.
+If you have a bad learning rate, then you just don't use the full potential of your neural network and you don't use the full capacity.
+Because you actually just don't get the network optimized.
+The error still depends on the learning rate by a U shape, but it's a pretty extreme U shape here, going down and then sharply up.
+Typically for learning rates, the optimal value is actually quite close to the point where you're almost diverging.
+So you're getting really better and better and better, and then at some point, if you increase the learning rate a little bit more, then you diverge.
+So that's actually why this hyperparameter is typically quite tricky to set.
+But a natural heuristic for setting it is to increase the learning rate ever more until you get to divergence, and then you go back a step.
+But especially if you set it too close to the divergence zone, then you really have to re-optimize it frequently when you change some other parts of your neural network.
+Alright, that brings us to the end of this video, and as always, I'd like to leave you with some questions.
+I encourage you to pause the video here and think about them to activate the material.
+Thank you, and I'll see you in the next video.
+In this video, we'll discuss ways to exploit the prior knowledge of domain experts in HPO.
+In particular, users often have prior beliefs about what hyperparameter settings may work well,
+and we'll discuss how to integrate these beliefs in order to speed up HPO.
+Let's dive right in.
+Speeding up HPO by exploiting user beliefs.
+So despite the fact that we have efficient Bayesian optimization methods available,
+many domain experts actually prefer to tune their hyperparameters manually.
+And this is because they actually know something about the algorithm that they're optimizing,
+and they might actually be more efficient in optimizing it manually,
+because they can exploit the prior knowledge.
+So one way of actually bringing this expert knowledge into Bayesian optimization
+to bridge this gap between manual tuning and Bayesian optimization
+is to actually integrate it into Bayesian optimization
+in a line of work referred to as Bayesian optimization with user beliefs,
+and there is various exemplary references down here.
+So some of the things that our expert users might know about the algorithms that they're optimizing
+are which of the hyperparameters would actually be important.
+For example, things like the learning rate,
+which of the hyperparameters can be expected to have interacting effects,
+such as the batch size and the learning rate and maybe weight decay.
+What is the shape of the underlying function?
+So for example, how quickly do I expect my output, my performance,
+to change as a function of the input?
+So how smooth is this function?
+And importantly, what are actually areas where I expect the hyperparameter configurations to be well performing?
+For example, if a deep learning expert has used Atom a lot,
+and they've made good experiences with initial learning rates around 10 to the minus 3,
+then they might want to specify a little Gaussian over my log learning rate
+that specifies that a good setting is probably around 10 to the minus 3,
+maybe give or take an order of magnitude.
+And that would then specify a prior belief, P of theta,
+that the function value, so here the loss of this hyperparameter setting,
+is actually the minimum over all of the losses in the hyperparameter space.
+So the probability that this is actually the best, or a probability density function,
+that this is the best hyperparameter setting.
+And this particular type of user belief is supported in this PIBO algorithm,
+which augments the acquisition function with prior beliefs.
+And so this works as follows.
+It just takes this acquisition function of Bayesian optimization,
+which is this function that trades of exploration and exploitation in Bayesian optimization,
+and simply multiplies this with this prior belief.
+And that favors areas with high predicted user belief of being optimal.
+Now if you were to just do exactly that, that might be problematic,
+because then if you had a poor prior that doesn't put very high probability mass
+on a very good region, then this would slow you down forever.
+And you can guard against such bad priors by actually decaying this prior over time.
+So where n is here, the number of samples we've already collected,
+the number of hyperparameter configurations we've tried,
+as that goes up here, the prior actually loses strength.
+And this beta here, well, that's a hyperparameter that determines a prior's overall strength.
+And if we do that, then we can actually prove a theorem that in the long run,
+this is not going to be any less efficient than Bayesian optimization without priors,
+even if you put in an arbitrarily poor prior.
+So in expectation, this is in the long run only going to help.
+And if we put in good priors, then this might actually speed up optimization a lot.
+And importantly, this is a very simple modification of existing Bayesian optimization algorithms.
+You really literally change two lines in the code.
+And therefore, this is a way of integrating the user priors into a lot of different Bayesian optimization libraries.
+And in practice, this PIBO approach actually can speed up Bayesian optimization quite a bit.
+So here we have vanilla Bayesian optimization over time, and here we have PIBO.
+And we can see a 2.5-fold speed up in this tuning of U-net for medical data set.
+And in this case here, we have a small version of ImageNet,
+and there it even yielded a 12.5-fold speed up.
+And how did we choose the user priors here?
+Well, in order to be objective, we here simply actually used a user prior from the community,
+in particular simply the defaults of PyTorch, and then put a little Gaussian over these defaults.
+And used this as our prior.
+And so importantly, this then starts from solutions that make sense to the users,
+and that yields to a greater acceptance of automated approaches such as Bayesian optimization
+by domain experts that otherwise would be doing manual optimization.
+All right, so that covers a combination of Bayesian optimization,
+or in general hyperparameter optimization, black box optimization, and user priors.
+But you might also be asking yourselves, well, what about multi-fidelity optimization?
+For multi-fidelity, we already have sort of a prior from the lower fidelities,
+and then we have this user prior, how can this be combined?
+And well, we did this in this algorithm called prior band,
+that is also going to feature in the exercise.
+And so this combines user priors with multi-fidelity optimization.
+It uses three different sampling schemes for configurations.
+So in hyperband, the sampling of new configurations was purely random,
+and that is helpful for some theoretical guarantees,
+that you in the limit have a probability of touching every hyperparameter.
+So we have some random configurations also for exploration.
+Then we sample from the user prior over the location of good configurations.
+And then a new part here, we also sample locally around the best seen hyperparameter setting so far.
+Over time, we'll use less uniform random configurations,
+so they're good in the beginning for exploration, but for high budgets,
+for high fidelities, we don't then just want to try some uniform random configurations
+that would just be a waste of budget, but rather over time we use less of them.
+And also over time, we give a higher weight to strategies
+that during this run actually were more successful.
+So if over time we've actually had a lot of success with sampling around the incumbent
+and not so much success with sampling from the user prior,
+so in particular if the configurations that we have that come from close to the incumbent
+are simply just much better empirically than the samples we get around the user prior,
+then we upweight the probability of creating more samples around the incumbent and vice versa.
+So it's adaptive in that sense.
+So in this prior band algorithm, then really enables robust hyperparameter optimization
+for the cost of around 10 full trainings, so trainings to the maximum budget.
+And that is sort of the cost that many domain experts would also spend manually.
+And the performance that we can obtain here automatically in many cases would then be better
+than what the humans can do manually.
+Now here we have two evaluations.
+The first one is on tuning a transformer model,
+and the second one is ranks across various different hyperparameter optimization benchmarks.
+And we're comparing here random search, random search,
+sampling from the prior instead of from the uniform random space,
+and of course sampling from the prior is much better if the prior is good.
+Then we have hyperband and prior band.
+And what we see that random search is very poor, so after 10 full trainings,
+it achieves this performance that the methods that actually sample from the prior
+already get with the first function evaluation.
+And yes, so sampling from the prior is very good.
+That's this pink line here.
+But in the end, if you keep on sampling from the prior, it doesn't get a lot better.
+But you also need some sort of guided optimization, in particular with prior band,
+in the way of these local searches around the incumbent.
+And in this plot, we also have hyperband,
+which does not start as good because it doesn't actually use the prior here,
+and in the end also doesn't do so well because it only continues sampling random configurations
+and is not guided by this incumbent.
+So that was the evaluation on the transformer, now the ranks on all benchmarks.
+So in a nutshell, here we have random search is the worst and hyperband is quite a bit better
+and prior band is the best, and then random search sampling from the prior starts quite well
+and over time gets worse.
+Prior band is also versatile in the sense that you can integrate Bayesian optimization into it
+as an additional sampling scheme.
+As presented, prior band only relied on these three sampling schemes,
+uniform random sampling, sampling around the incumbent and sampling from the user prior.
+But if you want to, you can also include Bayesian optimization,
+and in some cases, Bayesian optimization is much better than the search locally around the incumbent.
+So you can include it.
+And then also here's a comparison of this prior band plus BO
+compared to a variety of other BO methods in particular,
+Banila BO, PIBO, and Bob that we saw before.
+And we see that on average across all of the benchmarks,
+prior band plus BO is the best technique here,
+and these other three plots here actually look at just cases where we have a very good prior,
+so that's really almost perfect, a good prior and a bad prior, that's really quite adversarial.
+And well, in the case of the new optimum prior, it's not surprising that the methods that actually use the prior,
+such as prior band plus BO, PIBO, and random search from the prior are down here,
+and the other methods are up here, so that's Banila Bayesian optimization and Bob,
+so they don't perform as well there. That's not surprising.
+More interesting is the case of the bad prior, where actually any use of the prior can only hurt you.
+And there, unsurprisingly, in the beginning, just Banila Bayesian optimization and Bob are particularly good,
+but maybe somewhat surprisingly even prior band plus BO is down there.
+It does get some configurations from the prior, but it also uses this incumbent sampling scheme
+in order to not rely too much on the user prior or the random samples,
+and it can react to which of these samples perform best,
+and then increase the probability of sampling from that sampling scheme.
+So even in the case of the bad prior, prior band quite quickly recovers from this bad prior
+and starts being the best method even after around six trainings.
+Finally, prior band also supports asynchronous parallel optimization,
+so in this modern day and age, we have sometimes quite a number of CPUs or GPUs that we can parallelize across,
+and if we, for example, have a deep learning workload that only requires one GPU,
+but we have eight GPUs, then we could actually parallelize across these,
+or if we have multiple machines and we have deep learning workloads,
+for example, use eight GPUs on one machine, but we have five machines,
+then we can parallelize across these machines,
+and it's important that we do this asynchronously so that we don't have any sequential choke points
+where all the machines are just waiting for one to finish.
+And this technique here, ASHA, so that's asynchronous successive halving,
+that was actually quite popular for proposing this asynchronous parallelization,
+asynchronous hyperband is quite similar,
+and here we have two versions of these algorithms with basically the prior band approach integrated,
+so this plus ESP here, that's this ensemble sampling procedure,
+so it's sampling not only uniformly at random, but also from the prior and also from the incumbent,
+and you see that both ASHA with this ensemble selection procedure and asynchronous hyperband with this procedure,
+in the case of a good prior, are just much, much better than ASHA and asynchronous hyperband,
+and in the case of a bad prior, they actually recover quite quickly
+and after a few full trainings are not worse than ASHA and asynchronous hyperband.
+Alright, that brings us to the end of this video,
+and as always, I'd like to leave you with some questions to activate the material.
+Thank you, and I'll see you in the next video.
+Thank you.
+In this video, we'll discuss black box hyperparameter optimization.
+This is the simplest formulation of the hyperparameter optimization problem, but also the most widely applicable.
+Let's dive right in.
+Black box optimization methods for HPO.
+As the name says, in black box hyperparameter optimization, the interface of the optimizer is that of a black box.
+So we have a hyperparameter setting theta that goes into a black box and out comes an f of theta,
+which is the validation error achieved with this hyperparameter setting.
+Having this interface of a black box simply means that the only mode of interaction with this function f
+is to query the function value at a given hyperparameter setting theta.
+And there is no other mode of interaction with the black box.
+The black box optimization problem is simply to find the theta star that minimizes this f of theta.
+And for the hyperparameter optimization problem, we then define this f of theta as this loss function
+that we've seen in the definition of hyperparameter optimization before.
+Now, it's important to note that in black box optimization,
+this function may not actually be available in closed form.
+It may not be differentiable. It may be noisy.
+And in fact, that is exactly the case for our f of theta here,
+because while this loss function that is actually defined by running an algorithm,
+it often has discrete parameters. There's often noise.
+This algorithm depends on a given seed and so on.
+So these are exactly the settings that we do have in hyperparameter optimization.
+The first hyperparameter optimization method that I would like to talk about is the simplest one, random search.
+Random search selects configurations uniformly at random in a completely uninformed manner.
+It is a global search algorithm, so at least it doesn't get stuck in a local region.
+It also parallelizes nicely. And it's at least better than grid search.
+And grid search is another very widespread approach.
+And that is shown down here. So here we have a grid search layout.
+And here we have a random search layout, each of them with nine function evaluations.
+So these dots here are the function evaluations.
+And what's plotted here is a case where there are two parameters or hyperparameters.
+One that is important and one that is unimportant in the sense that it doesn't actually affect the validation accuracy
+much how this particular hyperparameter is set.
+And for this parameter here or hyperparameter important in the sense that there is a clear peak here
+that if we optimize this hyperparameter well, then validation accuracy is much larger.
+Now one problem that grid search has in contrast to random search is that it doesn't use this budget of nine function evaluations very well.
+In fact, for each of the hyperparameters, it only looks at three different values.
+And those values are then duplicated a lot of times in this case, three times.
+And this actually makes it miss this peak here.
+So it just receives three different parameter or hyperparameter values.
+We don't see this peak. In contrast, for random search, we have nine different values for this hyperparameter.
+And we do actually see this peak.
+We also have nine different values for this hyperparameter here.
+So we didn't know ahead of time that this parameter or hyperparameter here is going to be unimportant and this parameter here is going to be important.
+So the same would have actually also worked if this here was important, then we would still figure that out.
+So I also said that random search parallelizes more nicely than grid search.
+And while grid search is actually already quite convenient in terms of parallelization, because you know ahead of time which hyperparameter settings you want to evaluate, namely this grid of nine.
+And you can then simply use nine compute nodes and evaluate one of these hyperparameter settings on each of them.
+However, if actually one of these jobs crashes, say this one, then the resulting design of the other eight hyperparameter settings is actually not a valid grid search anymore.
+Whereas in random search, say if this one node here died, the other eight random points still define a valid random search with eight points.
+So that is quite nice.
+All right, so this was random search.
+It's completely uninformed, but it's a global search that at least doesn't get stuck in a locally optimal region.
+The opposite in many senses is a local search.
+This is also sometimes jokingly called a graduate student descent, because it's what many graduate students actually implicitly do.
+So you start with some hyperparameter configuration, because you have to actually initialize with something in order to run your deep learning algorithm.
+And then typically, as humans do, you only modify a single hyperparameter.
+And then if results on a benchmark set improve, then you keep the new configuration.
+And you keep on doing that until, well, until there is no improvement possible anymore or until it's good enough or time is up and you have to submit your paper or your course is done or your exercise is done and you simply have to stop.
+So this is something that we all have done at some point.
+I definitely have done this many times, and it's instructive to realize that this is nothing but a manually executed first improvement local search.
+In contrast to random search, this is perfectly greedy, and it can get stuck in local minima, but it can also in some cases be a lot better than random search.
+If you, for example, think of a function that depends on a single hyperparameter.
+And that goes like this, then local search will quickly realize that you need to go here and keep sampling on this point over here.
+Whereas random search will happily just evaluate anywhere without taking into account that on the right side you're getting better values.
+All right, the third method I want to talk about is a bit more sophisticated.
+This is called Bayesian optimization.
+And the way this works is to fit a probabilistic model to the collected function samples theta f of theta.
+So we have evaluated our function at different points, theta, and we got the function values f of theta.
+And we fit a model to that that predicts for new points theta what the performance will be.
+And we use that model in order to guide our optimization to trade off exploration versus exploitation.
+So if you visualize this here at t equals two, we have already evaluated our function at two points.
+So we have theta here and well, this dashed line here is the true f of theta.
+So we have seen that at these two points.
+And let's say we don't have any noise.
+So we have perfect knowledge at these two points.
+But away from these points, we don't have perfect knowledge and we have uncertainty in our model.
+So this is often expressed by a so-called Gaussian process that is fit to the model.
+And here we have the mean of that Gaussian process and we have the uncertainty band.
+So this is one standard deviation of our predictive uncertainty.
+And so this uncertainty grows away from our data points at the data points.
+We have zero uncertainty.
+So we then use this probabilistic model in order to trade off exploration and exploitation.
+We want to explore in areas where we are uncertain, but we want to exploit that we know something about the function.
+In particular, we know where it's predicted to be high.
+And in this case here, we're maximizing.
+So a good point that would trade off both having a relatively high prediction and relatively high uncertainty would be this point.
+So we can quantify this utility, this likelihood of helping us in the search by the so-called acquisition function that is plotted down here.
+So this is some function that is defined purely in terms of the predictions of our model, of our Gaussian process in this case.
+And we can simply maximize this function in order to then pick this point here and then evaluate at the point that maximizes this acquisition function.
+And there we then actually see that the true value lies down here and not up here as we expected and also not up here as we hoped.
+And based on this, we can then refit our model and recompute our acquisition function down here.
+We maximize the acquisition function again and next evaluate at this point here that actually optimize this acquisition function here.
+And we can iterate this process as long as we have time.
+So this is an approach that is actually very popular in the statistics literature.
+And it's actually already more than 40 years old.
+It's very efficient in the number of function evaluations because it uses all this information and does all this reasoning about where to evaluate next by optimizing the acquisition function in between evaluating the function.
+So notice that over here on the right in this example, we've only in total evaluated four function values and we've done all this work here just to get this one new point and all this work here just to get that point.
+And so we're doing a lot of thinking before we evaluate next.
+So if your function evaluations are cheap, for example, on the order of seconds, then Bayesian optimization is probably not worth it.
+But if your evaluations are more on the order of hours or days, then Bayesian optimization is definitely getting more worth it.
+And that's why for deep learning, it's actually sometimes a very good idea.
+Bayesian optimization also works when the objective is not convex and noisy and has unknown derivatives, etc.
+So these are all properties that we have in hyperparameter optimization.
+And that's why Bayesian optimization is actually a very good match.
+And there's also recent convergence results that if you make some assumptions on the function, such as smoothness or that the function is an element of a so-called reproducing kernel Hilbert space,
+then you can actually get some convergence results based on the acquisition function that you choose.
+OK, so this is Bayesian optimization in a nutshell.
+And the thing that you should really take away is that here you have this probabilistic model and you use this probabilistic model in order to trade off exploration versus exploitation.
+And one thing that this probabilistic model needs is a way to quantify our uncertainty.
+All right, so one variant of Bayesian optimization that doesn't actually look very much like Bayesian optimization at first glance is this method called TPE, the Tree of Parsons Estimators.
+While standard Bayesian optimization uses Gaussian processes to model this P of f of theta given theta,
+what TPE does rather is to fit a generative model that predicts the probability that a hyperparameter setting theta is good.
+Is good? What does it mean? Well, it means it's better than other hyperparameters.
+It's a generative model that gives you hyperparameters that perform well, and it does so by using a non-parametric kernel density estimator in order to fit these good points.
+In this case, these are the good points here we're minimizing.
+And there is a single hyperparameter here. And well, those two points we have evaluated and those are bad.
+So we're fitting kernel density estimators to the good points and to the bad points.
+And then what we do next is we compute an acquisition function that is actually the probability of being good divided by the probability of being bad.
+And that gives us this acquisition function here, and we will evaluate on the right.
+Now this new point here actually also was a bad point.
+So we update our kernel density estimator for the bad points and then get a new acquisition function that is again the probability of being good divided by the probability of being bad.
+And now we'll again optimize this acquisition function.
+And now we get this point here.
+Notice that now we're saying this point here is bad, whereas previously we said it's good.
+And that is because, well, it's not anymore one of the best points.
+And so only these two points are now the best points, whereas the other four are now counted as bad points.
+And so then we refit again the kernel density estimator for the bad points, the kernel density estimator for the good points, and iterate this whole procedure.
+So this technique is very efficient because all that we're fitting is kernel density estimators, whereas Gaussian processes are actually cubic in the number of data points.
+This here is only linear in the number of data points.
+And another nice thing is that we can also incorporate priors.
+So whereas in standard Bayesian optimization, the priors that we have as humans don't really fit with the priors of Bayesian optimization once, here they directly fit.
+So what do I mean by that?
+Well, in Bayesian optimization, we have a prior on what's a probability of f of theta given theta.
+So what's a probability of getting a certain validation accuracy given a certain hyperparameter setting?
+And often that's not quite what we have in mind for our algorithms.
+But what we do have in mind is what's typically a good hyperparameter setting for something like the learning rate.
+That is something that we know from previous expertise and experience, but we don't know for a new data set which validation accuracy we can expect with different settings of the learning rate.
+So here we can simply have a probability of the hyperparameter setting being good and we multiply it into our kernel density estimate.
+And we can do that here and we can't do that with standard Gaussian processes.
+Unfortunately, one of the disadvantages of this tree of Parsons estimators is that it is not quite as sample efficient as Gaussian processes.
+So that's one of the negative points of TPE.
+The next method for black box hyperparameter optimization I would like to talk about are population based methods.
+Population based methods, as the name says, keep a population of different hyperparameter configurations.
+And they do so in order to maintain diversity and also improve over time fitness of this population.
+Now, one popular instantiation of population based methods are so-called evolutionary strategies.
+Evolutionary strategies have a mean of the population and then sample individuals around that mean.
+So this is one hyperparameter and this is another hyperparameter.
+So this is, of course, in D dimensions for the different hyperparameter settings.
+Then all of these are being evaluated and these green hyperparameter settings here are the best.
+And then what the mean does is to move over to the mean of the best ones of this current population.
+And then this method iterates.
+The popular variant of CMAES, the covariance matrix adaptation evolutionary strategy,
+also on top of that keeps a covariance function that it adapts.
+So initially here in this example, there's this relatively round covariance matrix.
+And then after the method sees that points over here are quite good,
+it elongates this covariance along this direction, goes a bit more in this direction and then homes into the really good region.
+And this CMAES algorithm is actually very competitive for black box optimization if you have cheap black box functions.
+So if you have a function evaluation budget in the hundred thousands or millions, this is actually the state of the art algorithm.
+And for more expensive black box optimization problems, it is still quite competitive.
+In particular, if you have parallel resources, then it can actually handle these parallel resources really well
+and achieve quite good performance for hyperparameter optimization of deep neural networks.
+One limitation, however, is that it is limited to purely continuous hyperparameter settings.
+All right, that brings us to the end of this video.
+And as always, I'd like to leave you with some questions.
+I encourage you to pause the video and think about them to activate the material.
+Thank you and I'll see you in the next video.

@@ -1,0 +1,819 @@
+ In this video, we'll provide some intuition for attention and contrast some different types of attention.
+ Let's dive right in.
+ Intuition for attention.
+ Throughout this lecture, we will mostly look at explicit ways of getting our neural networks to attend to certain parts of the input.
+ But before we get to that, I would like to mention that already standard neural networks, such as convolutional neural networks,
+ actually implement an implicit type of attention already.
+ By that, I mean that trained neural networks actually already react more strongly to some parts of the input than to others.
+ We can quantify this, for example, by taking the gradient of a class probability output.
+ So the probability of us outputting a certain label for an image with respect to the input pixels.
+ So we simply backprop not only to get the gradient of the weights with respect to the class probability,
+ but we backprop further all the way to the input pixels.
+ And then we can, for example, look at the gradient of the probability of outputting the label dog with respect to an input pixel i.
+ And that would tell us if we wiggle this pixel i, how does the probability change that the output is going to be dog.
+ And this allows us to actually compute a so-called saliency map with a single step of backpropagation for an image like this,
+ where there is a dog here and there is also high values of this gradient of this class probability with respect to these input pixels,
+ but not with respect to all those input pixels here.
+ And that tells us, well, that these highlighted input pixels are particularly important for determining whether the output is going to be dog.
+ And while it's kind of nice that we can do this with a single backprop, but it's important to notice here that this is an implicit attention mechanism.
+ This information is not actually used in the neural network as part of the computational graph or anything.
+ The network actually never looks at these highlighted pixels more than at other pixels.
+ It just so happens that these pixels matter more for computing its output probability of the label dog. But actually in explicit attention,
+ the network explicitly focuses on some parts of the image.
+ Let me see this in this example where we're trying to classify this bird here. Oh, actually, this bird is more like this.
+ And this area here is also much highlighted.
+ And this explicit attention mechanism here actually is part of the neural architecture.
+ The rest of the neural network does not actually act on this original input data, but it acts on this weighted input data.
+ So the network actively takes into account that not all parts of the image are equally important.
+ And it weights these important parts of the image here more highly and actually changes the input representation to this weighted input representation and downweights the other inputs.
+ Now, this can be seen as input dependent weights and this is called weights because while you multiply the inputs with these weights, you weigh the inputs.
+ But these weights are not to be confused with the trainable parameters of the network, which we also often call weights.
+ But they are the output of a computation, namely the output of the attention mechanism.
+ And this attention mechanism, well, that has trainable weights itself and that computes these attention weights.
+ And it is learned jointly together with a classifier that actually then uses this weighted input representation.
+ Now, these explicit attention mechanisms are actually not so new to you.
+ We've actually already seen this, for example, in the input gate in LSTMs.
+ Well, that input gate depends on the input and it determines how much the input actually affects the LSTM state.
+ And very specifically, it actually multiplies the input by how much the input gate is open.
+ So this is very much an input dependent attention weight that is computed by an attention mechanism, namely the LSTM's attention mechanism.
+ And while these attention weights are also not the trainable parameters, but they are the output of this attention computation.
+ These explicit attention mechanisms can have various benefits over implicit attention.
+ They can lead to greater computational efficiency.
+ If you have some of the weights actually go to zero, you get sparse attention or hard attention.
+ They can also lead to much greater scalability because it allows you to look at much higher resolutions of images and much higher input dimensions,
+ because you only focus on some parts of the image that are important or in general of the input that are important.
+ And it also allows you a certain amount of interpretability by looking at what parts of the input the network actually focuses on.
+ And because of that, in this lecture and in all of deep learning these days, we focus on such explicit attention mechanisms.
+ Now we've seen implicit versus explicit attention.
+ There's also hard attention versus soft attention and hard attention actually has binary decisions for should you pay attention to this input or should you not pay attention to it.
+ The advantage of that can be computational savings.
+ But the disadvantage is that, well, this is hard to train because it's not differentiable.
+ And soft attention, that actually has continuous weights for all the different inputs.
+ The advantage here is that it's directly trainable by a grading descent, just like in the LSTM.
+ But the disadvantage is that, well, this can actually be computationally costly.
+ However, there is lots of research for actually trying to make this cheaper.
+ And this soft attention is indeed the type of attention that we'll discuss throughout the lecture.
+ And that is the by far most widely used type of attention throughout deep learning.
+ Hard attention has been used in the past, but it's more important for historical reasons.
+ And this brings us to the end of this lecture.
+ And as always, I'd like to leave you with some questions for you to activate the material.
+ I'll see you in the next video.
+ Thank you.
+ Thank you.
+ In this video, we'll discuss the full architecture of transformers, including details of the
+ encoder and of the decoder.
+ Let's dive right in.
+ The transformer, encoder and decoder architecture.
+ One very central component of transformers is self-attention.
+ And when we discuss self-attention, you might have noticed one detail, namely that unlike
+ for recurrent neural networks, self-attention itself does not actually consider the order
+ of the inputs at all.
+ So when you compute the attention weights for a particular position of your input, then
+ you just look at the query for this particular input and you compare it to the keys of all
+ the other inputs.
+ And it doesn't matter whether the other inputs actually come from the beginning of a sentence,
+ from the end of a sentence, come from right next to the current input or actually are
+ the current input themselves.
+ It doesn't matter.
+ All that matters is how similar is the current query to these other keys.
+ Now, for some applications, it can actually be desirable to not take into account the
+ sequence information.
+ For example, if you don't actually have sequence input, but you have a set valued input, then
+ you very much want to treat this as a set.
+ And there it is useful to completely discard the order of your inputs.
+ But for many tasks where we actually do have a sequence as an input, the sequence information
+ is very important.
+ For example, in machine translation, it is important in which order the words in the
+ input sentence are presented.
+ In language modeling, where you try to predict the next word, it is very important in which
+ order the prefix of a sentence is presented.
+ In protein folding, such as an alpha fold, which uses transformers, you have sequence
+ information, and in RNA folding, which my group actually uses transformers for, we have
+ sequence information.
+ And so in all these different cases, it's very important to actually somehow tell the
+ transformer about the sequence information.
+ And this doesn't happen in self-attention itself, but it happens outside.
+ And the way this is done in transformers is through the use of so-called positional encodings.
+ Positional encodings work as follows.
+ So for each input position, you simply have a fixed encoding of that position.
+ And that fixed encoding is then added to the usual learnable input embedding.
+ So the input embedding says for each word, you have an embedding vector that is learned
+ for this word.
+ And on top of that, you then add this positional encoding to obtain this embedding that now
+ also has a time signal.
+ And you do this for each of your words in the input sequence.
+ So for this one, you have this learned embedding, and you have this different positional encoding
+ that says this is position two in order to get this embedding with a time signal two.
+ And you also do this for the last word here.
+ This is the learned embedding for etudeon.
+ And this then is the same embedding, but now including the positional encoding.
+ This is the word etudeon at position three in the sentence.
+ Having discussed the positional encoding, we can now have a look at the transformers
+ encoder block.
+ So we have an input sentence here, again, a very short input sentence of two words.
+ And we have the embeddings of the individual words.
+ Then we add this positional encoding here to each of the words, position one and position
+ two.
+ And we feed the resulting embeddings with time information into the first self-attention
+ layer.
+ Notice that there are also these skip connections here that go around the self-attention.
+ And this happens for each of the words.
+ And so these are skip connections very much like in ResNets.
+ And also like in ResNets, they're followed by a normalization.
+ Here it's not batch norm, but it's layer norm.
+ This is the case because, well, we don't actually have large batches.
+ We have a single input sentence.
+ So there's only, in a sense, a single input.
+ And we can't normalize across the elements of a batch.
+ We normalize across the layer.
+ And so because of these residual connections, skip connections, each of the layers only
+ needs to learn residual changes of the individual words' representations.
+ So what happens after the self-attention and its skip connection is the position-wise feedforward
+ layers and their skip connection.
+ And in contrast to the self-attention, which actually tackles all of the inputs at once,
+ each of the feedforward layers actually only works on the embedding of an individual word.
+ And one detail here, the feedforward layers, they have weights, of course.
+ And these weights are shared across all the different positions.
+ So there is only one set of weights that is applied to each of the individual positions.
+ And that makes this part of the transformer very invariant to the sequence length.
+ So if you have longer sentences, it doesn't matter.
+ You just use exactly the same feedforward matrix for longer parts of the sentence.
+ One detail that I already mentioned briefly is that this layer norm, well, that happens
+ after the residual connection, so you can compute this as taking the embedding before
+ the self-attention and the embedding after the self-attention.
+ You add them up, and then you apply layer norm.
+ And that yields the new embedding that goes into the feedforward connections.
+ And likewise, the same happens in this add a normalize layer.
+ Now, we just looked at the transformer's encoder architecture, so that's over here.
+ We have one of these encoder blocks.
+ And well, we have many of these encoder blocks.
+ In the original paper, there were six.
+ In this visualization, there's just these two here.
+ And the output of the final encoder block, that actually now is also used in the decoder
+ in the one element that is actually new in the decoder.
+ And these are these encoder-decoder attention layers.
+ So just like in the encoder, we have a self-attention.
+ We have add a normalize.
+ Then we have the encoder-decoder, add a normalize.
+ So we also have residual connections around this.
+ Then we have the feedforward layers, and again, add a normalize around this.
+ So this part here is new compared to the encoder, which is this encoder-decoder attention and
+ the residual connection around it.
+ And this encoder-decoder attention, this is very much the same as we saw before when we
+ looked at attention in the context of RNNs.
+ And so here, we've only expanded a single decoder block.
+ And there can also be multiple decoder blocks.
+ And again, in the original paper, there are six of these decoder blocks.
+ In the very end, this is followed by a linear layer and then a softmax layer.
+ And the softmax gives you then the probabilities over the output vocabulary.
+ Some details about the decoder.
+ So this decoder is a so-called conditional model.
+ That means it takes a prefix of an output sentence as its input here, so prefix such
+ as "I am," and then it predicts the next word.
+ So it would predict hopefully "a" and then "a student."
+ For this prefix of the output sentence, it computes embeddings just like is done in the
+ encoder.
+ It also computes a positional embedding just as is done in the encoder and then feeds the
+ resulting information into the first self-attention layer.
+ Then after the self-attention layer, there is this encoder-decoder attention, which looks
+ at the keys and the values of the last encoder stage.
+ And then in the end, there is this linear layer in the softmax.
+ And hopefully out comes the word "a."
+ Now how does this conditional model get started?
+ Well, it just begins with a start token.
+ And it stops decoding when it generates a so-called end token as an output.
+ So it would just get the start token, generate "I," use "I" as an input, generate "am," use
+ "I am" as an input, generate "a," use "I am a" as an input, generate "student."
+ Then use "I am a student" as input and output end, and then it would stop decoding.
+ In this self-attention layer, it is actually only allowed to attend to earlier positions
+ in the output sequence.
+ So we have a conditional model.
+ We can't condition on the future.
+ We have to predict the next word, so we can't have information about future words already
+ affect our current judgment.
+ And so in order to enforce that this doesn't happen, what the decoders do in their self-attention
+ layer is to mask future positions.
+ So if you compute the self-attention for "I" here, so for this first position in the self-attention,
+ then you can't have these connections here from the future.
+ Those are forbidden.
+ And the way that these are forbidden is that just before computing the softmax, you actually
+ set them to minus infinity such that the weight is only shared across all the positions up
+ to the current position "I."
+ So in contrast, when you look at the softmax for the second position, then it's perfectly
+ fine to also attend to the first position.
+ It's just not okay to attend to positions in the future.
+ This brings us to the end of this lecture.
+ And as always, I'd like to leave you with some questions for you to activate the material.
+ I'll see you in the next video.
+ Thank you.
+ [BLANK_AUDIO]
+ In this video, we'll get started with transformers
+ with a high level overview.
+ Let's dive right in.
+ Transformers, an overview.
+ Transformers were introduced in 2017
+ by a group of researchers at Google
+ in this by now seminal paper, "Attention is All You Need."
+ And the title of this paper already shows
+ how important attention is to the architecture
+ of transformers.
+ Transformers strongly improved the state
+ of the art in machine translation.
+ And before transformers, what performed best
+ there was actually recurrent neural networks
+ with an attention mechanism.
+ And this paper showed that you can actually
+ get rid of the recurrent neural network
+ and only depend on particular types of attention mechanisms
+ in order to obtain state of the art performance.
+ This figure shows how you get clearly
+ state of the art performance using these transformers
+ in this machine translation task.
+ But machine translation is not the only task
+ for which transformers achieve state of the art performance.
+ In contrast, by now, they have become
+ one of the most popular types of neural networks.
+ And actually, models based on transformers,
+ such as BERT and GPT-3, have revolutionized
+ the field of natural language processing, NLP.
+ Transformer-based architectures also
+ achieve very strong performance for some other modalities.
+ For example, in computer vision, there
+ is these vision transformers.
+ And for speech recognition, there is conformers.
+ For example, also, AlphaFold uses transformers
+ for protein folding.
+ Some work in our own group uses transformers for RNA folding.
+ They are very universal and very strong sequence models.
+ And all these figures here show that, yeah, transformers
+ are clearly on the rise with an exponential number
+ of publications over the years.
+ So I mentioned before that transformers
+ remove the need for recurrent neural networks.
+ And this is important because, well,
+ recurrent neural networks, they have
+ to handle the inputs one by one in the sequential form.
+ And that makes parallel training very hard,
+ whereas the transformer actually takes in the entire sentence
+ as a single input.
+ And then, actually, it has several layers and acts
+ on these inputs in parallel, whereas the previous RNN
+ architecture worked on one input word at a time.
+ And transformers using these different concepts of attention
+ can get rid of this sequential information processing.
+ And one advantage that they also have by doing so
+ is that they can very easily capture
+ long range dependencies.
+ RNNs can, in principle, also do that.
+ RNNs, in principle, have good storage capabilities
+ if you have gated RNNs, such as LSTMs.
+ But if you have very long sequences,
+ then it becomes very hard to learn
+ the dependency between, say, the first word in a sentence
+ and the 50th word in a sentence, whereas for transformers,
+ this is just all part of the same input.
+ Now, on a high level, the transformer architecture
+ looks as follows.
+ So you have as an input a sentence.
+ And so this is a single input is the whole sentence.
+ This gets fed into an encoder stack and an encoder block.
+ And then the output of that goes into another encoder.
+ The output of that goes into another encoder, et cetera,
+ et cetera.
+ So these are just stacks of the same type of architecture.
+ And then you have a representation,
+ which is inputted into the various different type
+ of decoder blocks.
+ But the output of this first decoder
+ here is also the input of the second decoder,
+ the third decoder, fourth, fifth, sixth, et cetera.
+ And then in the end, you have the output.
+ Now, here we have six encoder blocks and six decoder blocks.
+ That was the architecture that was
+ proposed in the original paper.
+ But there is really no necessity for there
+ to be exactly the same number of encoder blocks
+ as decoder blocks.
+ You could, in principle, also have more decoders or more
+ encoder blocks.
+ Now, the main components of the encoder
+ are a so-called self-attention layer followed
+ by a feed-forward layer.
+ And we will see self-attention in the following video
+ in detail.
+ And the decoder block on top of this
+ also has this encoder-decoder attention.
+ Now, this encoder-decoder attention
+ works very similarly as the encoder-decoder attention
+ we've seen in the context of attention for RNNs.
+ But the self-attention works a little bit differently.
+ And that's why we have a whole separate video for that one.
+ To understand transformers at a high level,
+ it's very useful to look at the flow of vectors
+ through the encoder.
+ So we were talking about neural machine translation.
+ And well, there are these words that are inputs.
+ These words, they get encoded into vectors.
+ And these vectors have a particular size, little d.
+ And in the original paper, this d is set to 512.
+ And this encoding size is actually
+ going to stay constant throughout
+ the entire transformer.
+ So each word, the vector embedding for each word
+ is fed into the first self-attention layer.
+ And this is for all the words in a sentence.
+ This is just a very short sentence with two words.
+ And then this results in a transformed representation
+ of each of the words.
+ Then the same feedforward neural network
+ is applied to each of the words.
+ And this, again, yields a transformed representation.
+ And this transformed representation, then,
+ gets fed into the next encoder.
+ Now, as I mentioned before, the self-attention block here
+ operates on all of the inputs jointly.
+ And then each input is passed through the same feedforward
+ neural network.
+ And so you can see this encoder block
+ as taking this embedding of a word
+ and producing another embedding of the word that also takes
+ into account the context of this word in the entire sentence.
+ And that is the case because of the self-attention.
+ In that self-attention state, you actually
+ get to talk to all the other words in the sentence
+ and basically get parts of their embeddings
+ as your own embedding.
+ And more details will become clear
+ when we talk about self-attention
+ in the next video.
+ And this brings us to the end of this lecture.
+ And as always, I'd like to leave you with some questions for you
+ to activate the material.
+ I'll see you in the next video.
+ Thank you.
+ In this video, we'll discuss an early application of attention for improving sequence-to-sequence models with encoder-decoder RNNs.
+ This helps to understand the concept of attention in detail before we see how it is used in transformers nowadays.
+ Let's dive right in.
+ Improving RNNs with Attention
+ Before the current dominant transformer architectures, the best methods for many tasks in natural language processing were gated recurrent neural networks, such as the LSTM or also the GRU.
+ One exemplary language task is neural machine translation.
+ In neural machine translation, you translate a sequence of words in one language, such as French here, into another sequence of words in another language, such as English here.
+ And classical sequence-to-sequence models actually sequentially read these inputs and sequentially produce outputs.
+ Now, this is useful because in this case here, for example, the French sentence has only three words, "sui etudiant", and the English sentence has four words, "I am a student".
+ And you couldn't have a one-to-one mapping of the French words to the English words, but you can sequentially read in the inputs,
+ put that all into sort of one context, and then sequentially output all the outputs.
+ And that's what these sequence-to-sequence models do.
+ Now, we have some really cool animations of this and of many other concepts in attention and transformers.
+ And I would very much like to thank and credit JLMR for creating these animations and allowing us to use them.
+ So if you animate this, it looks as follows. You sequentially read these inputs and then sequentially, one by one, output these outputs.
+ Now, in a bit more detail, these sequence-to-sequence models typically are composed of an encoder and a decoder.
+ The encoder is often an RNN and processes the input sequence into a so-called context vector.
+ And the decoder, which is also often an RNN, takes this context vector and then produces the output sequence.
+ Again, in an animated form, this looks as follows. You take in the inputs in the encoder, then you produce a context, then you move the context in the decoder and sequentially compute the outputs.
+ If you look at this in a little bit more detail, you see that the context that is moved from the encoder to the decoder is actually just the last hidden state of the encoding stage.
+ So you have a hidden state here after the first stage of the encoder, you have a hidden state here after the second stage of the encoder, and the last hidden state of the encoder that is actually the context that is moved into the decoder.
+ Again, if you animate this, it looks as follows. You read in your words one by one, you compute the hidden states, hidden states go into the next encoder stage and here now this hidden state 3 is moved into the decoder.
+ The decoder also has an internal hidden state that is not visualized here.
+ The disadvantage of this approach is that there is one vector, namely this last hidden state of the encoding stage that has to encode the information for all the inputs.
+ So the entire sentence has to be encoded in this one vector.
+ And this is where attention comes in. The idea of using attention is to use all the intermediate states, the intermediate hidden states of the encoding stage and pass all of them on to the decoder RNN.
+ And the decoder can then learn to focus on the relevant input vectors from the encoder, the ones that are relevant for the particular word it's currently outputting.
+ So again, in an animated fashion, this looks as follows.
+ You read your words one by one, compute your hidden states, the hidden states move to the next encoder stage and then at the end of the encoder, you take all the hidden states from the previous encoding stages, move them to the decoder.
+ And the decoder at each step now is an attention decoder that can actually look at all of these three different hidden states of the encoder and actually compute attention to each of these individual states and pick the ones that are relevant for the current word being produced.
+ In a bit more detail, the decoder attends to the part of the input, the part of the encoder hidden states that are relevant to the current decoding step.
+ It does so by computing a score for each of the hidden states that it received from the encoder and this score depends on the similarity of those hidden states of the encoder to the decoder's current hidden state.
+ And what the decoder then does is it multiplies each of the individual hidden state by this score, in particular by a softmax version of the score.
+ A softmax is just to actually focus mostly on the state with the highest score and to actually have these scores sum to one.
+ And so this amplifies the hidden states that have high scores so that the most relevant for the current decoder's hidden state.
+ And it drowns out those hidden states that have low scores.
+ Let's look at this in an animation.
+ So we're currently at the first decoding step, we have time step four, we have three time steps of the encoder and each of these encoders has a particular hidden state.
+ And then the decoder has a hidden state that is here.
+ And now this hidden state is going to be compared to the encoder hidden states one by one.
+ And a similarity is going to be computed.
+ So we've now computed a similarity score for each of these hidden states. 13, 9 and 9. And these scores, those are the attention weights for this current decoder time step number four.
+ What happens next is that we compute a softmax.
+ So we simply take e to the power of these scores and then normalize.
+ So we sum to one and then we multiply each of these original vectors here by the softmax scores.
+ And then we simply add these softmax vectors in order to get the sum of these vectors.
+ That's going to be the context vector for the decoder at our current time step four.
+ So let's look a little bit more in detail what happened here.
+ We have this decoder state here. This is most similar to this particular state here.
+ It's not not that similar in terms of the visuals here, but well, this is the most similar.
+ And so this gets the highest score. It then gets by far the highest softmax score.
+ The other two states get almost drowned out. And this vector here then is going to be very similar to this vector with some small additions coming from this vector.
+ And so that means at this decoding stage here, our context is mostly going to be dominated by this input H1.
+ All right. Now we will look at a worked example from the literature where this this type of attention mechanism was used for one of the first times.
+ This original paper here is by Benjour et al. And it used a so-called bidirectional recurrent neural network in this bidirectional neural network.
+ There's no magic going on. It's just an RNN that parses the input sequence from the front to the back.
+ That's this part here. And then there is an RNN that parses it from the back to the front using exactly the same RNN equations.
+ And you get a representation that has these forward arrows and a representation that has these backward arrows.
+ And this concatenation of these is going to be our representation of this first input.
+ So that's what the encoder does. It encodes our input somehow. The details here are really not important.
+ You have a H1 hidden state for this input 1. You have an H2. You have an H3. And all the way up to HT for the last one.
+ And so that's what the encoder does. And the decoder, well, we have run this in this case here already for T-1 steps.
+ And what we're interested in now is how do we compute the output for time step T?
+ And we want to actually use attention in order to look at our hidden states from the encoder.
+ And we do that by, well, actually I'm computing a softmax and we will look at each of the individual steps one by one.
+ So the notation here is not that important. What is important is that at each step J we have a representation that is the hidden state.
+ And this hidden state happens to be this concatenation of the forward RNN and backward RNN encoding.
+ Now we compute a score for each of these encoder hidden states HJ.
+ This depends on our current decoder hidden state as T-1.
+ And it depends on each of the individual hidden states. So this is one computation that happens.
+ We use in this case a feedforward neural network for this.
+ This feedforward neural network gets these two inputs and outputs the similarity between the decoder hidden state as T-1 and the encoder hidden state H1.
+ And we do that for each of our encoder hidden states to get these E sub TJs.
+ So T is for the current time step and J is for the encoder state J.
+ And then we just compute the softmax over these E values and we call the result alpha sub TJ.
+ And this alpha sub TJ that is the final weight, the attention weight that is given to each of the individual context vectors and is multiplied with M.
+ And we sum over all the different encoder states to get our context.
+ And this context is then being fed into this recurrent neural network here, which happens to be a GRU in this particular case.
+ And the previous decoder state is also fed there and it also depends on the previous output Y T-1.
+ And voila, there you have your inputs to this GRU, to this particular type of recurrent neural network that used attention to the different encoder hidden states in order to focus on the right parts of the inputs.
+ At this particular point in time.
+ And what were the right parts of the input was determined mostly by this current hidden representation of the decoder S sub T-1.
+ This brings us to the end of this lecture.
+ And as always, I'd like to leave you with some questions for you to activate the material.
+ I'll see you in the next video. Thank you.
+ In this video, we put together all the pieces to arrive at the complete transformer.
+ We also discussed some limitations of transformers and ways to overcome them.
+ Let's dive right in.
+ Transformers, putting it all together.
+ Let's get started by recapping two concepts that transformers are using.
+ The first one is scaled.productattention and the second one is multihatattention.
+ And having unpacked these concepts in the previous videos,
+ here we can now use the original visualizations from the transformers paper.
+ So getting started with scaled.productattention, we have a matrix with queries,
+ we have a matrix with keys and a matrix with values.
+ We multiply the queries with the keys transposed.
+ We scale by dividing by the square root of the dimension of the embedding.
+ Then we have this optional masking step.
+ It's optional because it only happens in the decoder and only for future positions.
+ So we're not allowed to attending to input words from the future.
+ And therefore, before performing the softmax, these are masked out by minus infinity.
+ Then softmax is computed and the result of the softmax,
+ this is the attention weight that is going to be multiplied with the values.
+ And again in a matrix multiplication.
+ So this is the concept of scaled.productattention.
+ And in multihatattention, this features here.
+ Now in multihatattention, we have multiple heads.
+ And so we take the inputs, actually this figure is from the original paper.
+ Let's make this consistent to not be confusing.
+ So we have these inputs, queries, keys and values.
+ Each of them is multiplied by several different matrices of learnable weights
+ in order to get the query, key and value matrices for the different heads.
+ Then for each of the different heads, this type of scaled.productattention here is computed.
+ And then the different types of outputs are concatenated
+ and are put through this weight matrix for the outputs
+ in order to get the multihatattention.
+ Now multihatattention features in various places in the transformer architecture,
+ namely here, here and here.
+ And this here is the masked version.
+ And also note that some of these are self-attention,
+ namely this first one here is self-attention.
+ So these inputs here are being used as keys and queries and values.
+ The same one here.
+ But over here, we use keys and values from the encoder
+ and only the queries, those actually come from the decoder.
+ Now starting at the beginning of this figure, we have the inputs.
+ We embed the inputs using a learned input embedding.
+ Then we have our positional encoding that's being added to the inputs.
+ The result goes into the first encoder,
+ in particular into the first multihatattention layer.
+ Then we have these residual connections and layer norm.
+ Next, we have the outputs again going to the feedforward layer
+ and a residual connection with layer norm.
+ Then we have N of these encoder blocks in the original paper.
+ N was 6.
+ And then next, we have the decoder blocks.
+ There's also N of these and they're very similar to the encoder blocks.
+ We have the multihatattention, then we have the encoder-decoder attention.
+ This is different from the encoder and then we have the feedforward layers,
+ followed by the linear layer and the softmax layer.
+ Now having recapped the transformer architecture,
+ let's have a look at some issues of standard transformers.
+ The first issue and one of the biggest issues is that the attention matrix can be very complex.
+ This self-attention matrix specifies how much each input should attend to each other input.
+ If we have N inputs, then of course this matrix has a size of O(N^2).
+ If N is large, for example thousands of words,
+ then this attention matrix would have to be extremely large
+ and computationally very tricky.
+ This attention matrix typically has large values on the diagonal
+ because typically our embeddings don't change too much from one step to the next.
+ But there are also off-diagonal values that are of importance
+ and there is a lot of recent work that aims to reduce the quadratic complexity by approximating this attention matrix.
+ Other limitations of transformers in some ways to overcome them are as follows.
+ Attention can't deal with texts of arbitrary length.
+ Because if we have a book, for example, with millions of words,
+ then we would have to have an input sequence of millions of words.
+ A standard attention matrix would be millions times millions that is clearly infeasible.
+ What's typically done is that the input length is restricted to, for example, 512 words.
+ And a longer text is simply split into segments or chunks of 512 words
+ that are being fed into the system one by one and then post-processed afterwards.
+ One other issue of transformers is that they have very low inductive bias.
+ This is not necessarily an issue. It can also be a blessing.
+ They're extremely powerful because of this low inductive bias and they can really learn what's in the data.
+ But the flip side of that is that they need a lot of data in order to train well.
+ And as a result, they are actually very often combined with self-supervised learning
+ where you can generate arbitrary amounts of training data.
+ An alternative is to pre-train them on massive data sets.
+ And these massive data sets are typically closed source and not available to the public.
+ And finally, transformers typically need to be very large to reach good performance.
+ But on the flip side, very nicely, they parallelize very well on modern specialized hardware.
+ So even though they are very large, they can be trained much faster than not as large recurrent neural networks, for example.
+ And because transformers typically need to be very large to reach good performance
+ and because they are so data hungry, they are typically trained by the biggest companies with the biggest compute power.
+ So, for example, Google and OpenAI have trained the largest language models.
+ And then after these language models are trained, they can actually be released and later on be fine tuned to other types of data.
+ And this brings us to the end of this lecture.
+ And as always, I'd like to leave you with some questions for you to activate the material.
+ I'll see you in the next video, thank you.
+ In this video we'll discuss self-attention, a crucial component of
+ transformers that allows elements of a sequence to attend to other elements of
+ the same sequence. Let's dive right in. Self-attention. Before we go into the
+ inner workings of self-attention, let me give you an intuition and interpretation
+ of attention that I find very useful, namely that as a soft retrieval from a
+ database. So if we do a retrieval from a database that has key value pairs, just
+ like a hash set for example, what you do is, well you have a query queue and you
+ compare this query queue to each of the individual keys and if you have an exact
+ match, let's say here for key 3, then you return the value at that position. So
+ that's what happens in database retrieval. You compare the query to the
+ keys and return the value of the exact match written in terms of a formula like
+ this. You have an indicator function for the query matching a particular key and
+ you multiply this with then the value at that position i and you sum that over all
+ the positions because you only have one exact match in a database and in a hash
+ set. All right, so that's database retrieval and a soft version of that
+ would be saying well you don't have to have an exact match but you have a score
+ how well your query matches each of the keys and this is a score between 0 and
+ 1 and you multiply your values by this particular score. This would then give
+ you a soft retrieval from this database where each of the values gets to weigh
+ in and it gets to weigh in by well how strongly its keys are aligned with the
+ query. So you have a similarity function where you compute the similarity between
+ your query and your key and you do a softmax of that and that's the
+ attention weight with which the value is being multiplied. Now relating this to
+ the type of encoder decoder attention we've seen when we looked at attention
+ for proving RNNs we also had a similarity function like this and in
+ particular we computed the similarity of the query being the hidden state of the
+ decoder and we compared that to the individual hidden states of the encoder
+ and then we again computed a softmax and we multiplied this then with the actual
+ encoder state. So the encoder hidden state that was called H at that point
+ and that would go into both the value and into the key here and the hidden
+ state of the decoder that we had denoted as sub T minus 1 at this position T
+ minus 1. So this interpretation of attention as soft retrieval from a
+ database actually directly explains what was happening in our encoder decoder
+ attention in the context of RNNs and we're also going to use the same
+ mechanism for self-attention except that for self-attention we're actually going
+ to use the same set of embeddings to generate all of the keys values and the
+ query. Alright so I have written this formula here and just for completeness
+ sake I have also written out what the softmax is it's nothing else and e to
+ the power of the similarity and then you normalize by the sum of each of the
+ individual locations each of the individual keys. Alright so this is a
+ very general way of computing the attention score for a set of queries and
+ keys and values and one component that is not fully specified here is well what
+ is actually the similarity score between a query and a key and for this actually
+ we can use different types of similarity functions. We could for example just use
+ a dot product and this dot product basically is large we can visualize this
+ the dot product between two vectors let's say this vector and this vector is
+ very high if they're pointing in a similar direction and it is very low for
+ two vectors that are pointing in almost orthogonal directions so this dot
+ product can actually be a very nice measure of the similarity of two vectors
+ and actually many of the different types of similarity functions here are just
+ variants of this dot product so here we have a scaled dot product and here
+ that is basically just a dot product and we divide this by the square root of the
+ dimensionality of this vector and this is actually the type of similarity
+ function that is used with transformers nowadays and the reason that this is
+ used the reason it's better than a standard dot product is that it gives
+ you some amount of invariance to this embedding size that you choose
+ transformers tend to do better if you use a larger embedding and if you have
+ more compute than you typically use as large of an embedding as you can get
+ away with and if you didn't normalize here with respect to the size of this
+ embedding then well the value of the stop product of these two vectors would
+ just grow the larger your embedding size gets and then you would have to actually
+ retune your parameters if you were to change your embedding size and that is
+ something that you of course would rather not want to do then here we have
+ another generalization of the dot product where you have a weight matrix
+ W that actually consists of trainable weights and so this this is strictly
+ more general than the dot product and actually also more general than the
+ scale dot product it could learn to do the same as a scale dot product but of
+ course well it includes trainable parameters so you pay for this
+ generality and it might actually not generalize as well as a simpler form
+ that that doesn't have this trainable weight matrix and finally this form here
+ is a additive similarity and this is a type of similarity that also now
+ includes trainable weight vectors here and well this is actually exactly the
+ similarity that you would compute with a linear layer that you both that you feed
+ in both the Q and the K sub I they go into this little layer and are
+ multiplied with weights and then summed up and this here is just a small
+ selection of possible similarity functions you could also think of other
+ types of similarity functions and indeed there are some others in the literature
+ such as a cosine and similarity and so on and you can also think of well just
+ making a relatively complex neural network in order to compute the
+ similarity of two vectors and well we'll see whether future years will change the
+ similarity matrix that are used in different variants of transformers but
+ for now what is used in transformers is the scaled dot product alright so let's
+ get back to self-attention why is this called self-attention well it is called
+ self-attention because we'll actually attend to the other words in the same
+ sentence so we construct the queries and keys and values all from the same
+ sequence of inputs recall for the encoder decoder attention we used the
+ hidden state of the encoder both for the keys and for the values and we use the
+ decoder hidden state as a query and in self-attention will actually compute all
+ of the queries keys and values from the same sequence of inputs so there is an
+ encoder decoder attention we use this attention mechanism in order to relate
+ one sequence of words to another sequence of words here we relate a
+ sequence of words to itself all right let's visualize this so here is a
+ possible sentence that we might want to apply self-attention to and it reads the
+ animal didn't cross the street because it was too tired now this word it could
+ potentially relate to the word animal or it could also relate to the street now
+ the street is actually much closer to it so a for example an LSTM type mechanism
+ might actually think that it probably relates to the street because street is
+ relatively close but in this case here clearly it relates to the animal and
+ the self-attention mechanism here can actually compute a weight that relates
+ the embedding of the word it in this layer here to the embeddings of the
+ various words in the previous layer and we see here that the embedding for this
+ particular word animal is actually quite large it's actually also large for the
+ word the and in this particular case for a street that's actually not quite as
+ high and well this is actually in a sense the right interpretation we don't
+ want it to mean the street but we would like it to basically be read as a
+ synonym of the animal so the sentence would be correct with the same meaning
+ if it read the animal didn't cross the street because the animal was too tired
+ and because of that it actually makes a lot of sense that the animal actually
+ has quite high attention weights in this case here so this this also tells us
+ already a little bit about what self-attention does it allows us to
+ change the representation of the word it to take into account the context in
+ which it is presented now let's look a little bit into detail to see where
+ these keys values and queries actually come from in our input sentence so for
+ each input X sub I so each word bridge embedding of each word X sub I in the
+ input we compute the query the key and the value vectors by linear mappings so
+ that means there's three trainable weight matrices namely WQ WK and WV for
+ the queries keys and values respectively and for example multiplying X sub I by W
+ Q produces Q sub I the query vector that is associated with the word X I we can
+ visualize this as done here we have a sentence that contains again two words
+ thinking machines each of the words here has an embedding X 1 and X 2 and if we
+ multiply X 1 by W Q then we get the values in the query Q 1 and likewise if
+ we multiply X 2 by W Q we get the query Q 2 and likewise for the keys and the
+ values so now that we have computed these queries keys and values for each
+ of our inputs we can actually compute our self-attention weight and so as I
+ mentioned before in transformers as a similarity function we use this scaled
+ dot product attention so we have a dot product scaled by the square root of the
+ embedding size for example now if we're want to compute the self-attention for
+ the query input X 1 we compare the query for this X 1 to the key for X 1 and we
+ compare the query 1 to the key 2 and this is happening down here so we have
+ the queries keys and values for our input 1 and we have the same for our
+ input 2 and so here we compute this dot product for query 1 times key 1 here we
+ do query 1 times key 2 then we divide this by the square root of the
+ dimensionality of our embedding in which case in this case here this is 8 and we
+ compute a softmax in order to have values that are between 0 and 1 and so
+ we find that the similarity between the query for thinking is higher with the
+ key for thinking than with the key for machines so we're going to use more of
+ this value vector then of this value vector so that's precisely what's
+ happening here here we now also take this softmax here and we multiply that
+ with this value and then we add this softmax times this value and this is
+ our resulting sum that is now the transformed representation of our input
+ and so that's how self-attention works you basically compute similarities of
+ the embedding of a word multiplied with the query matrix the WQ and that the
+ trainable weights to get the query from the embedding and you compare that to
+ the keys of each of the individual inputs and then you use more of the
+ values for the individual inputs and for which the keys are closest to your query
+ and so you transform the representation of each of the individual inputs to
+ become or to incorporate a little bit of all the other embeddings of the context
+ in which your word occurs now how do we actually compute this in matrix form so
+ we have a sentence that has two words that's why the dimensionality of this X
+ matrix here is 2 by in this case here 4 in this small visualization and in
+ practice it's often 512 in the original paper it's 512 and you multiply this
+ with the trainable weight matrix for the queries to get this Q matrix and so this
+ dimensionality here is also 2 because you still have two positions this
+ dimensionality here is often smaller and we'll see in a second why it is and the
+ reason is that we have multi head self-attention in which case this here
+ is going to be eight times smaller than this dimensionality here so in the
+ original paper this is 512 and this here is 64 and then we'll see with multi head
+ self-attention by that is but so we do the same thing for the keys and for the
+ values and I'm get out these query key and value matrices and then we can
+ compute the softmax very nicely in just one line so we multiply these this query
+ matrix here times a key matrix transposed we do the restrailing and
+ then we take the result of the softmax and multiply it with our value matrix in
+ order to get our final self-attention matrix and again this final self-attention
+ matrix has a dimensionality of 2 because there is two positions and it has a
+ dimensionality that is the same as this value matrix here and in this case here
+ this is also going to be 64 because we have multi head self-attention which is
+ what we're getting to now so multi head self-attention aims to attend to more
+ than one concept at a time and the reason why this is a good idea can be
+ illustrated by looking at a sentence very similar to the one we saw before so
+ this one here is the chicken didn't cross the road because it was too wet
+ before we had because it was too tired and there was clear that it was referring
+ to the chicken because the road can't be tired but now that we have wet well we
+ could have a chicken that is very wet and doesn't really want to cross a road
+ or we could have a chicken that doesn't like to cross the road when the road is
+ wet and these two sentences have very different meanings for the word it in
+ one case it should be a chicken that is wet and in one case it's a road that is
+ wet and both of those could have some high dimensional embeddings and if we
+ didn't have multi head self-attention then we would be forced to actually
+ average over these concepts and that would mean averaging the high
+ dimensional representations for these different concepts namely a chicken that
+ is wet and a road that is wet and it is very unclear that we actually just want
+ to average these rather we probably want to have one interpretation of the
+ sentence where we're talking about a wet chicken and one where we're talking
+ about a wet road and then at the very end we might want to average predictions
+ of these different concepts but not too early when we're talking about the
+ individual representations of the word it so how do we get this multi head
+ self-attention well we simply have actually more than one attention head so
+ we had one of these Z's before that we would calculate with the equations that
+ we saw on this slide here and now we just have these equations here multiple
+ times in fact we have them eight times in order to get eight different attention
+ heads and so this is where it comes in that the original embedding size here is
+ actually different than the size of these embeddings here in the original
+ paper this here was 512 this here was 64 and that was a case because we had eight
+ of these different attention heads and so then in order to put this all
+ together how can you compute all of these different attention heads and what
+ you do with them then well you simply do the same type of computation that we did
+ before so we on the previous slide we had this computation already for one of
+ these attention heads and you simply have the same computation eight times
+ and then you concatenate these attention heads here and you multiply them with
+ this matrix here which is this output weight matrix in order to get a
+ embedding that is now actually of the same size as the input embedding and in
+ order for this to happen you don't necessarily have to have the fact that
+ when you have eight heads that the embedding size of the individual heads
+ is an eighth of the original embedding size but it is convenient in terms of
+ using all your memory and so that that's why this choice has been taken so this
+ is a full picture of multi-head self-attention how are you can actually
+ compute this in matrix form and yeah we have the whole picture here of having
+ two words having the large embedding for them then for each of the individual
+ attention heads having a smaller embedding size still for two words
+ concatenating all of them multiplying them with this output weight matrix to
+ get a can for these two words the original large embedding size
+ and this brings us to the end of this lecture and as always I'd like to leave
+ you with some questions for you to activate the material I'll see you in
+ the next video thank you
+ you
+ you
+ [BLANK_AUDIO]
+ Hello and welcome back to the deep learning course.
+ This week, we'll discuss the crucial architectural building block of attention
+ and the extremely successful transformer architecture that heavily relies on attention.
+ Transformers are the most prominent type of neural architecture these days,
+ so you should be very motivated to understand them well.
+ In this first video, we'll get started by motivating attention.
+ Let's dive right in.
+ Motivation for attention.
+ In many applications, the inputs to a neural network are very high dimensional.
+ Think for example of modern image resolutions of thousands times thousands of pixels.
+ So there you have over a million input dimensions
+ and not all of these input dimensions are equally important
+ for classifying some characteristic of the input.
+ Which parts are actually relevant?
+ Well, that depends on the task at hand that you're solving.
+ For example, you could characterize the mood of a scene
+ or you could do object recognition or you could do activity recognition, etc. etc.
+ And different parts of the image might be more important for one task than for the other.
+ And attention is all about learning to focus on some parts of the input data
+ and down weighting other parts of the input data
+ and really then attending to the parts that are useful for the particular task that you're trying to solve.
+ Now we humans are actually very good at attention.
+ We have very high dimensional input information all the time.
+ All of our senses are constantly firing and we only attend to parts of it.
+ One example is in visual attention.
+ So take for example this scene here.
+ What would you attend to in this driving scene?
+ And take into account that the fovea of your eye
+ only gives you high acuity vision in a tiny region of your field of view.
+ So well it depends actually which task you're trying to solve.
+ If you're the driver and then you probably want to attend to sort of the cars around you.
+ If you're the co-driver and you're trying to find directions
+ then it's much more important to actually focus on these traffic signs here.
+ And there aren't a whole lot of tasks that would actually let you focus on some element of the sky here
+ or some element of the trees or the site here.
+ So some parts of the image are much more likely to be useful for a particular task at hand.
+ And you can learn to weigh some parts of your input more highly than other parts of your input.
+ That's what attention is about and we as humans actually do something very similar.
+ Another example is auditory attention.
+ So imagine you're trying to focus on a single conversation at a cocktail party.
+ And we as humans are actually typically quite good at this.
+ There can be a lot of different conversations and we just focus on the conversation that we're in.
+ Maybe until we hear our name in another conversation
+ and all of a sudden our attention focuses over to this other conversation.
+ Finally, humans can actually also attend to parts of our memory.
+ As an example, consider that we still remember some events of our childhood.
+ That is many, many years ago.
+ And we can't possibly attend to every moment of our life
+ to the same degree as to some of those very memorable events of, for example, of our childhood back then.
+ As another example, consider what did we actually cover in the first week of this course.
+ So we can direct our attention to some part of our memory.
+ In particular here, the first week of this course.
+ What did we cover there?
+ We covered something about the motivation for deep learning.
+ We covered something about the history of deep learning.
+ And as we think about this, we direct our attention.
+ Actually, we remember more and more things about what we covered then.
+ So that's a very powerful principle that we as humans use.
+ We can attend to very small parts of high dimensional input.
+ And we can also direct our attention to solve the task at hand.
+ As a final piece of motivation for attention,
+ and in particular in this context of this lecture on deep learning,
+ attention is a very powerful core concept in deep learning.
+ It is a key element of the transformer architecture that is extremely popular and extremely successful.
+ in deep learning these days.
+ And attention is really used in most state-of-the-art networks these days.
+ And finally, attention also facilitates the interpretability of neural networks to some degree.
+ This brings us to the end of this lecture.
+ And as always, I'd like to leave you with some questions for you to activate the material.
+ I'll see you in the next video. Thank you.
+ Thank you.
